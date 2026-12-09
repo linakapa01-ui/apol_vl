@@ -373,30 +373,36 @@ function refreshCustomerList() {
 }
 
 function syncPanel() {
-  const code = getSync().code || "";
   if (!syncConfigured()) {
     return `<article class="panel">
       <strong>Κοινά δεδομένα για όλους</strong>
-      <p class="note">Τώρα τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Για να τα βλέπουν όλοι όσοι έχουν το λινκ, χρειάζεται μια δωρεάν βάση δεδομένων. Οι οδηγίες είναι στο αρχείο <b>SETUP_SHARED.md</b>.</p>
+      <p class="note">Τώρα τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Για να τα βλέπουν και άλλοι (π.χ. ο Νίκος στο κινητό του) χρειάζεται μια δωρεάν βάση δεδομένων με σύνδεση ανά χρήστη. Οι οδηγίες είναι στο αρχείο <b>SETUP_SHARED.md</b>.</p>
     </article>`;
   }
   const labels = { off: "Δεν έχει συνδεθεί", syncing: "Γίνεται συγχρονισμός…", ok: `Συγχρονισμένο${sync.at ? ` · ${new Date(sync.at).toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" })}` : ""}`, error: "Σφάλμα συγχρονισμού", offline: "Χωρίς σύνδεση" };
-  if (syncEnabled()) {
-    return `<article class="panel">
-      <strong>Κοινά δεδομένα για όλους</strong>
-      <p class="sync-state ${sync.status}"><span class="sync-dot ${sync.status === "ok" ? "ok" : sync.status === "syncing" ? "busy" : "bad"}"></span>${labels[sync.status] || labels.off}</p>
-      ${sync.error ? `<p class="map-status bad">${esc(sync.error)}</p>` : ""}
-      <p class="note">Όποιος βάλει τον ίδιο κωδικό ομάδας βλέπει και αλλάζει τα ίδια δεδομένα.</p>
-      <label class="code-row">Κωδικός ομάδας<input readonly value="${esc(code)}" id="sync-code-show"></label>
-      <div class="actions"><button class="ghost" type="button" data-action="sync-now">Συγχρονισμός τώρα</button><button class="text-btn danger" type="button" data-action="sync-off">Αποσύνδεση</button></div>
-    </article>`;
-  }
-  return `<form class="panel form" id="sync-form">
-    <strong>Κοινά δεδομένα για όλους</strong>
-    <p class="note">Βάλε τον ίδιο κωδικό ομάδας (τουλάχιστον 12 χαρακτήρες) σε κάθε συσκευή που θέλεις να βλέπει τα ίδια δεδομένα. Για την πρώτη συσκευή φτιάξε έναν νέο.</p>
-    <label>Κωδικός ομάδας<input name="code" id="sync-code" minlength="12" autocomplete="off" required placeholder="π.χ. vlachos-2026-xxxxxx"></label>
-    <div class="actions"><button class="solid" type="submit">Σύνδεση</button><button class="ghost" type="button" data-action="gen-code">Φτιάξε κωδικό</button></div>
-  </form>`;
+  const email = (auth.session && auth.session.email) || "";
+  return `<article class="panel">
+    <strong>Λογαριασμός και συγχρονισμός</strong>
+    ${email ? `<p class="sub">Συνδεδεμένος ως <b>${esc(email)}</b></p>` : ""}
+    <p class="sync-state ${sync.status}"><span class="sync-dot ${sync.status === "ok" ? "ok" : sync.status === "syncing" ? "busy" : "bad"}"></span>${labels[sync.status] || labels.off}</p>
+    ${sync.error ? `<p class="map-status bad">${esc(sync.error)}</p>` : ""}
+    <p class="note">Όσοι έχουν λογαριασμό βλέπουν και αλλάζουν τα ίδια δεδομένα.</p>
+    <div class="actions"><button class="ghost" type="button" data-action="sync-now">Συγχρονισμός τώρα</button><button class="text-btn danger" type="button" data-action="sign-out">Αποσύνδεση</button></div>
+    <form class="form sub-form" id="pw-form">
+      <label>Νέος κωδικός<input type="password" name="password" minlength="10" autocomplete="new-password" placeholder="Τουλάχιστον 10 χαρακτήρες" required></label>
+      <button class="ghost" type="submit">Αλλαγή κωδικού</button>
+    </form>
+  </article>`;
+}
+
+function backupPanel() {
+  const last = lastBackupAt();
+  return `<article class="panel">
+    <strong>Αντίγραφο ασφαλείας</strong>
+    <p class="note">Κατεβάζει όλους τους πελάτες, τα ραντεβού, τα μηνύματα και τις ρυθμίσεις σε ένα αρχείο. Περιέχει προσωπικά στοιχεία πελατών, γι' αυτό φύλαξέ το σε ασφαλές μέρος και μην το στέλνεις σε άλλους.</p>
+    <p class="sub">${last ? `Τελευταίο αντίγραφο: ${new Date(last).toLocaleDateString("el-GR")}` : "Δεν έχει γίνει ακόμα αντίγραφο."}</p>
+    <div class="actions"><button class="solid" type="button" data-action="backup">Λήψη αντιγράφου</button></div>
+  </article>`;
 }
 
 function renderProfile() {
@@ -425,6 +431,7 @@ function renderProfile() {
       <form class="inline-form" id="cat-form"><input name="name" placeholder="Νέα κατηγορία, π.χ. Ψύλλοι" required maxlength="40"><button class="solid" type="submit">${icon("plus")}Προσθήκη</button></form>
     </article>
     ${syncPanel()}
+    ${backupPanel()}
     <article class="panel">
       <button class="switch" type="button" data-action="toggle-theme">
         <span><strong>Εμφάνιση</strong><br><span class="sub">${state.theme === "dark" ? "Σκοτεινή" : "Φωτεινή"}</span></span>
@@ -441,6 +448,7 @@ function renderProfile() {
 }
 
 function render() {
+  if (document.body.classList.contains("locked")) return;
   document.querySelectorAll("#nav button[data-view]").forEach((btn) => btn.classList.toggle("active", btn.dataset.view === view));
   const secondary = NAV.find((n) => n.id === view)?.secondary;
   document.querySelector(".more-btn")?.classList.toggle("active", Boolean(secondary));

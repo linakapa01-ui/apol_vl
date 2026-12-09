@@ -138,14 +138,8 @@ document.body.addEventListener("click", (event) => {
       break;
     case "logo-reset": state.settings.logo = ""; save(); render(); break;
     case "sync-now": syncNow(); break;
-    case "sync-off": disconnectSync(); render(); break;
-    case "gen-code": {
-      const bytes = crypto.getRandomValues(new Uint8Array(12));
-      const code = `nv-${[...bytes].map((b) => (b % 36).toString(36)).join("")}`;
-      const input = document.getElementById("sync-code");
-      if (input) input.value = code;
-      break;
-    }
+    case "sign-out": signOutFlow(); break;
+    case "backup": downloadBackup(); break;
     default: break;
   }
 });
@@ -571,11 +565,34 @@ document.body.addEventListener("submit", (event) => {
     render();
     return;
   }
-  if (form.id === "sync-form") {
-    const code = formData(form).code;
-    if (code.length < 12) return;
-    connectSync(code);
-    render();
+  if (form.id === "login-form") {
+    const email = form.elements.email.value.trim();
+    const password = form.elements.password.value;
+    const button = document.getElementById("login-submit");
+    button.disabled = true;
+    showLoginMessage("Γίνεται σύνδεση…", false);
+    signIn(email, password)
+      .then(() => {
+        form.reset();
+        showLoginMessage("", false);
+        startApp();
+      })
+      .catch((error) => showLoginMessage(error.message || "Δεν έγινε η σύνδεση.", true))
+      .finally(() => { button.disabled = false; });
+    return;
+  }
+  if (form.id === "pw-form") {
+    const password = form.elements.password.value;
+    if (password.length < 10) {
+      toast("Ο κωδικός πρέπει να έχει τουλάχιστον 10 χαρακτήρες.");
+      return;
+    }
+    changePassword(password)
+      .then(() => {
+        form.reset();
+        toast("Ο κωδικός άλλαξε.");
+      })
+      .catch((error) => toast(error.message || "Ο κωδικός δεν άλλαξε."));
     return;
   }
   if (form.id === "tpl-form") {
@@ -620,8 +637,89 @@ document.addEventListener("focusout", () => {
   }, 300);
 });
 
+const loginEl = document.getElementById("login");
+const loginForm = document.getElementById("login-form");
+const loginMsg = document.getElementById("login-msg");
+let booted = false;
+
+function showLoginMessage(message, isError) {
+  loginMsg.textContent = message;
+  loginMsg.className = isError ? "note bad" : "note";
+}
+// Κλειδώνει την εφαρμογή: δεν εμφανίζεται κανένα δεδομένο μέχρι να γίνει σύνδεση.
+function showLogin(message = "") {
+  document.body.classList.add("locked");
+  closeSheet();
+  viewEl.innerHTML = "";
+  loginEl.hidden = false;
+  showLoginMessage(message, Boolean(message));
+  loginForm.elements.password.value = "";
+  (loginForm.elements.email.value ? loginForm.elements.password : loginForm.elements.email).focus();
+}
+function startApp() {
+  loginEl.hidden = true;
+  document.body.classList.remove("locked");
+  if (!booted) {
+    booted = true;
+    buildNav();
+    applyTheme();
+    render();
+    dailyReminder();
+    checkOutcomes();
+    render();
+    setInterval(tick, 60000);
+  } else {
+    applyTheme();
+    render();
+  }
+  syncNow();
+}
+onAuthLost = (message) => showLogin(message);
+
+async function signOutFlow() {
+  if (!confirm("Να γίνει αποσύνδεση; Τα δεδομένα θα σβηστούν από αυτή τη συσκευή και θα τα ξαναβρείς όταν συνδεθείς.")) return;
+  toast("Αποθήκευση αλλαγών…");
+  await flushSync();
+  if (dirty && !confirm("Κάποιες αλλαγές δεν έχουν σταλεί ακόμα (ίσως δεν υπάρχει ίντερνετ) και θα χαθούν. Να γίνει αποσύνδεση παρ' όλα αυτά;")) return;
+  await signOutRemote();
+  writeSession(null);
+  wipeLocal();
+  location.reload();
+}
+
+async function downloadBackup() {
+  const name = `vlachos-backup-${todayISO()}.json`;
+  const text = JSON.stringify(backupPayload(), null, 2);
+  let file;
+  try { file = new File([text], name, { type: "application/json" }); } catch { file = new Blob([text], { type: "application/json" }); }
+  const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (touch && file instanceof File && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "Αντίγραφο ασφαλείας" });
+      markBackup();
+      render();
+      toast("Το αντίγραφο ετοιμάστηκε.");
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  markBackup();
+  render();
+  toast("Το αντίγραφο κατέβηκε στη συσκευή.");
+}
+
 let dueSignature = dueAppointments().map((a) => a.id).join();
 function tick() {
+  if (document.body.classList.contains("locked")) return;
   checkOutcomes();
   const signature = dueAppointments().map((a) => a.id).join();
   if (signature !== dueSignature) {
@@ -634,11 +732,5 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-buildNav();
-applyTheme();
-render();
-dailyReminder();
-checkOutcomes();
-render();
-setInterval(tick, 60000);
-syncNow();
+if (syncConfigured() && !signedIn()) showLogin();
+else startApp();

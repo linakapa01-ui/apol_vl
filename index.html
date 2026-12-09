@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
   <div class="app">
@@ -47,16 +47,28 @@
     <button class="sheet-backdrop" type="button" data-action="close" aria-label="Κλείσιμο"></button>
     <div class="sheet-card" id="sheet-body"></div>
   </div>
+  <div class="login" id="login" hidden>
+    <form class="panel form login-card" id="login-form">
+      <img src="assets/logo-v3.png" alt="" class="login-logo" width="96" height="96" decoding="async">
+      <h2>Σύνδεση</h2>
+      <p class="note" id="login-msg" role="alert"></p>
+      <label>Email<input type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <label>Κωδικός<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="solid big" type="submit" id="login-submit">Σύνδεση</button>
+      <p class="note">Αν ξέχασες τον κωδικό σου, ζήτησε από τον διαχειριστή να τον αλλάξει.</p>
+    </form>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="config.js"></script>
   <script src="util.js?v=8"></script>
-  <script src="store.js?v=4"></script>
+  <script src="auth.js?v=1"></script>
+  <script src="store.js?v=5"></script>
   <script src="domain.js?v=14"></script>
-  <script src="views.js?v=14"></script>
+  <script src="views.js?v=15"></script>
   <script src="sheets.js?v=10"></script>
   <script src="dashboard.js?v=3"></script>
   <script src="messages.js?v=4"></script>
   <script src="contacts.js?v=2"></script>
-  <script src="main.js?v=14"></script>
+  <script src="main.js?v=15"></script>
 </body>
 </html>

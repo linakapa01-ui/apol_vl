@@ -1,6 +1,7 @@
 const KEY = "nv-vlachos-v1";
 const SYNC_KEY = "nv-vlachos-sync";
 const DIRTY_KEY = "nv-vlachos-dirty";
+const BACKUP_KEY = "nv-vlachos-lastbackup";
 const COLLECTIONS = ["customers", "appointments", "templates"];
 const DEFAULT_CATEGORIES = ["Απεντόμωση", "Μυοκτονία", "Απολύμανση", "Μυρμήγκια", "Κουνούπια", "Άλλο"];
 const TOMBSTONE_DAYS = 90;
@@ -182,15 +183,12 @@ function mergeRemote(remote) {
   return changed;
 }
 
-function getSync() {
-  try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; }
-}
 function syncConfigured() {
   const cfg = window.APP_CONFIG || {};
   return Boolean(cfg.supabaseUrl && cfg.supabaseKey);
 }
 function syncEnabled() {
-  return syncConfigured() && String(getSync().code || "").length >= 12;
+  return syncConfigured() && signedIn();
 }
 function setSyncStatus(status, error = "") {
   sync.status = status;
@@ -199,20 +197,34 @@ function setSyncStatus(status, error = "") {
   onSyncStatus();
 }
 
-async function rpc(name, body) {
+async function rpc(name, body, canRetry = true) {
   const cfg = window.APP_CONFIG;
+  const token = await getAccessToken();
+  if (!token) {
+    const failure = new Error("401 Δεν έχεις συνδεθεί");
+    failure.status = 401;
+    throw failure;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${name}`, {
       method: "POST",
-      headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${cfg.supabaseKey}`, "Content-Type": "application/json" },
+      headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: controller.signal
     });
+    if (response.status === 401 && canRetry) {
+      // Το token μπορεί να έληξε νωρίτερα από το αναμενόμενο: ανανέωση και μία νέα προσπάθεια.
+      clearTimeout(timer);
+      await refreshSession();
+      return rpc(name, body, false);
+    }
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`${response.status} ${text.slice(0, 160)}`);
+      const failure = new Error(`${response.status} ${text.slice(0, 160)}`);
+      failure.status = response.status;
+      throw failure;
     }
     const text = await response.text();
     return text ? JSON.parse(text) : null;
@@ -232,10 +244,10 @@ function sameInstant(a, b) {
   return a === b || (Boolean(a) && Boolean(b) && new Date(a).getTime() === new Date(b).getTime());
 }
 let versionApi = true;
-async function peekVersion(code) {
+async function peekVersion() {
   if (!versionApi) return undefined;
   try {
-    return await rpc("get_version", { p_code: code });
+    return await rpc("app_get_version", {});
   } catch (error) {
     if (/^(400|404)/.test(String(error.message))) {
       versionApi = false;
@@ -255,24 +267,23 @@ async function syncNow() {
   setSyncStatus("syncing");
   let remoteChanged = false;
   try {
-    const code = getSync().code;
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt === 0 && remoteVersion && versionApi) {
         if (dirty) {
           stamp();
           persist();
-          const quick = await rpc("put_state", { p_code: code, p_data: snapshot(), p_expected: remoteVersion });
+          const quick = await rpc("app_put_state", { p_data: snapshot(), p_expected: remoteVersion });
           if (quick) {
             remoteVersion = quick;
             setDirty(false);
             break;
           }
         } else {
-          const current = await peekVersion(code);
+          const current = await peekVersion();
           if (current !== undefined && sameInstant(current, remoteVersion)) break;
         }
       }
-      const remote = await rpc("get_state", { p_code: code });
+      const remote = await rpc("app_get_state", {});
       remoteVersion = remote ? remote.updated_at : null;
       const hasData = Boolean(remote && remote.data && Object.keys(remote.data).length);
       if (hasData && mergeRemote(remote.data)) {
@@ -282,7 +293,7 @@ async function syncNow() {
       stamp();
       persist();
       if (hasData && !dirty) break;
-      const version = await rpc("put_state", { p_code: code, p_data: snapshot(), p_expected: remote ? remote.updated_at : null });
+      const version = await rpc("app_put_state", { p_data: snapshot(), p_expected: remote ? remote.updated_at : null });
       if (version) {
         remoteVersion = version;
         setDirty(false);
@@ -292,22 +303,62 @@ async function syncNow() {
     setSyncStatus("ok");
     if (remoteChanged) onRemoteChange();
   } catch (error) {
-    setSyncStatus("error", String(error.message || error));
+    if (!signedIn()) {
+      remoteVersion = null;
+      setSyncStatus("off");
+    } else if (error && error.network) {
+      setSyncStatus("offline");
+    } else if (error && (error.status === 401 || error.status === 403)) {
+      remoteVersion = null;
+      setSyncStatus("off");
+      endSession(error.status === 403
+        ? "Αυτός ο λογαριασμός δεν έχει πρόσβαση. Ζήτησε από τον διαχειριστή να τον ενεργοποιήσει."
+        : "Η συνεδρία έληξε. Συνδέσου ξανά.");
+    } else {
+      setSyncStatus("error", String(error.message || error));
+    }
   } finally {
     sync.busy = false;
   }
 }
 
-function connectSync(code) {
-  localStorage.setItem(SYNC_KEY, JSON.stringify({ code }));
-  setDirty(true);
-  return syncNow();
+// Στέλνει τις αλλαγές που περιμένουν πριν από αποσύνδεση.
+async function flushSync() {
+  if (!syncEnabled()) return;
+  for (let round = 0; round < 3 && dirty; round++) {
+    for (let wait = 0; sync.busy && wait < 100; wait++) await new Promise((resolve) => setTimeout(resolve, 200));
+    await syncNow();
+  }
 }
-function disconnectSync() {
+
+// Σβήνει τα δεδομένα της εφαρμογής από αυτή τη συσκευή.
+function wipeLocal() {
   remoteVersion = null;
-  localStorage.removeItem(SYNC_KEY);
-  setSyncStatus("off");
+  clearTimeout(pushTimer);
+  [KEY, DIRTY_KEY, SYNC_KEY, BACKUP_KEY].forEach((key) => {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  });
+  // Μηδενίζεται και η μνήμη, ώστε να μη ξαναγραφτούν τα παλιά δεδομένα από κάποια αποθήκευση.
+  state = normalise(seed());
+  dirty = false;
+  initKnown();
 }
+
+// Όλα τα δεδομένα της εφαρμογής σε ένα αρχείο για αντίγραφο ασφαλείας.
+function backupPayload() {
+  stamp();
+  persist();
+  return { app: "nv-vlachos", format: 1, exportedAt: new Date().toISOString(), data: snapshot() };
+}
+function lastBackupAt() {
+  try { return Number(localStorage.getItem(BACKUP_KEY)) || 0; } catch { return 0; }
+}
+function markBackup() {
+  try { localStorage.setItem(BACKUP_KEY, String(Date.now())); } catch { /* ignore */ }
+}
+
+// Ο παλιός κωδικός ομάδας δεν χρησιμοποιείται πια: καθαρίζεται από τη συσκευή.
+try { localStorage.removeItem(SYNC_KEY); } catch { /* ignore */ }
 
 initKnown();
 stamp();

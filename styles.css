@@ -622,3 +622,15 @@ label.recip.nophone { opacity: 0.5; cursor: not-allowed; }
   .row-actions { gap: 6px; }
   .row-actions .solid.small, .row-actions .ghost.small { padding: 8px 10px; font-size: 12px; }
 }
+
+/* Οθόνη σύνδεσης */
+.login { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: var(--bg); overflow-y: auto; }
+.login-card { width: min(100%, 380px); text-align: left; }
+.login-card h2 { margin: 0; font-size: 22px; text-align: center; }
+.login-logo { display: block; width: 96px; height: 96px; margin: 0 auto; border-radius: 50%; object-fit: cover; }
+.login-card .note { text-align: center; }
+#login-msg:empty { display: none; }
+#login-msg.bad { color: var(--danger); font-weight: 700; }
+body.locked .app, body.locked .sheet { display: none; }
+body.locked { overflow: hidden; }
+.sub-form { display: grid; gap: 10px; margin-top: 12px; }
