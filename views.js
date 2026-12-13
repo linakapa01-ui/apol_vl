@@ -204,6 +204,14 @@ function renderHome() {
     ${repeatsBox()}`;
 }
 
+function weekdayName(date) {
+  return WEEKDAYS[(parseISO(date).getDay() + 6) % 7];
+}
+function daysWithTodayFirst(days) {
+  const today = todayISO();
+  if (days.indexOf(today) <= 0) return days;
+  return [today, ...days.filter((date) => date !== today)];
+}
 function renderWeek() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const today = todayISO();
@@ -214,14 +222,14 @@ function renderWeek() {
     ? `${first.getDate()}–${last.getDate()} ${MONTHS_GEN[last.getMonth()]}`
     : `${first.getDate()} ${MONTHS_SHORT[first.getMonth()]} – ${last.getDate()} ${MONTHS_SHORT[last.getMonth()]}`;
   const thisWeek = weekStart === mondayOf(today);
-  const rows = days.map((date, i) => {
+  const rows = daysWithTodayFirst(days).map((date) => {
     const list = state.appointments.filter((a) => a.date === date && a.status !== "postponed" && customer(a.customerId)).sort((a, b) => a.time.localeCompare(b.time));
     const activeList = list.filter(isActive);
     const dayTotal = activeList.reduce((t, a) => t + amountOf(a), 0);
     const past = date < today;
     const open = !past && (date === today || list.length > 0);
     return `<details class="day-acc${date === today ? " today" : ""}${past ? " past" : ""}"${open ? " open" : ""}>
-      <summary><span class="day-name"><b>${WEEKDAYS[i]}${date === today ? '<em class="today-pill">Σήμερα</em>' : ""}</b><i>${esc(shortDate(date))}</i></span>
+      <summary><span class="day-name"><b>${weekdayName(date)}${date === today ? '<em class="today-pill">Σήμερα</em>' : ""}</b><i>${esc(shortDate(date))}</i></span>
         <span class="day-meta">${list.length ? `<span class="count-pill">${list.length} ${list.length === 1 ? "ραντεβού" : "ραντεβού"}</span>` : past ? "" : `<span class="muted-tag">Ελεύθερη μέρα</span>`}${dayTotal ? `<span class="day-sum">${esc(euro(dayTotal))}</span>` : ""}</span></summary>
       <div class="day-body">${list.map(weekRow).join("") || '<p class="empty small">Κανένα ραντεβού.</p>'}
         ${date >= today ? `<button class="text-btn add-day" type="button" data-action="new-appt-day" data-date="${date}">${icon("plus")}Προσθήκη ραντεβού</button>` : ""}</div>
@@ -241,17 +249,22 @@ function renderWeek() {
 }
 function freePanel(days) {
   const today = todayISO();
-  const rows = days.map((date, i) => ({ date, name: WEEKDAYS[i], free: freeRanges(date) })).filter((r) => r.date >= today);
+  const rows = days.map((date) => ({ date, name: weekdayName(date), free: freeRanges(date), busy: dayAgenda(date).length })).filter((r) => r.date >= today);
   if (!rows.length) return "";
   const [ws, we] = workWindow();
+  const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
   return `<section class="panel free-panel">
     <h2 class="section-label">ΕΛΕΥΘΕΡΕΣ ΩΡΕΣ <small>${clock(ws)}–${clock(we)}</small></h2>
-    ${rows.map((r) => `<div class="free-row${r.date === today ? " today" : ""}">
+    ${rows.map((r) => {
+      const over = r.date === today && nowMins > we - 30;
+      const label = r.busy ? "Γεμάτη μέρα" : over ? "Τελείωσε το ωράριο" : "Ελεύθερη μέρα";
+      return `<div class="free-row${r.date === today ? " today" : ""}">
       <span class="free-day"><b>${r.name}</b><i>${esc(shortDate(r.date))}</i></span>
       <span class="free-chips">${r.free.length
-    ? r.free.map(([a, b]) => `<button type="button" class="free-chip" data-action="new-appt-day" data-date="${r.date}" data-time="${clock(a)}">${clock(a)}–${clock(b)}</button>`).join("")
-    : '<em class="free-none">Γεμάτη μέρα</em>'}</span>
-    </div>`).join("")}
+        ? r.free.map(([a, b]) => `<button type="button" class="free-chip" data-action="new-appt-day" data-date="${r.date}" data-time="${clock(a)}">${clock(a)}–${clock(b)}</button>`).join("")
+        : `<em class="free-none">${label}</em>`}</span>
+    </div>`;
+    }).join("")}
   </section>`;
 }
 function weekRow(appt) {
@@ -440,7 +453,7 @@ function renderProfile() {
     </article>
     <article class="panel">
       <strong>Ειδοποιήσεις</strong>
-      <p class="note">Όταν περνά η ώρα ενός ραντεβού, έρχεται ειδοποίηση για να το ολοκληρώσεις. Στο τηλέφωνο εμφανίζονται όσο η εφαρμογή είναι ανοιχτή.</p>
+      <p class="note">Μισή ώρα πριν από κάθε ραντεβού έρχεται ειδοποίηση. Όταν περάσει η ώρα του, έρχεται και ειδοποίηση για να το ολοκληρώσεις. Στο τηλέφωνο εμφανίζονται όσο η εφαρμογή είναι ανοιχτή.</p>
       <p class="sub">${granted ? "Το τηλέφωνο τις δέχεται." : "Δεν έχουν ενεργοποιηθεί ακόμα στο τηλέφωνο."}</p>
       <div class="actions"><button class="solid" type="button" data-action="enable-push">Ενεργοποίηση στο τηλέφωνο</button></div>
     </article>

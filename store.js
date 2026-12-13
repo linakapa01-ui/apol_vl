@@ -72,6 +72,7 @@ function normalise(data) {
   data.notifications ||= [];
   data.theme ||= "dark";
   data.notifiedOn ||= "";
+  if (!Array.isArray(data.remindedKeys)) data.remindedKeys = [];
   data.tombstones ||= {};
   COLLECTIONS.forEach((name) => { data.tombstones[name] ||= {}; });
   if (!data.settings) {

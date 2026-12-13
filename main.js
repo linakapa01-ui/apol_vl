@@ -689,6 +689,7 @@ function startApp() {
     applyTheme();
     render();
     dailyReminder();
+    remindUpcoming();
     checkOutcomes();
     render();
     setInterval(tick, 60000);
@@ -753,6 +754,7 @@ async function downloadBackup() {
 let dueSignature = dueAppointments().map((a) => a.id).join();
 function tick() {
   if (document.body.classList.contains("locked")) return;
+  remindUpcoming();
   checkOutcomes();
   const signature = dueAppointments().map((a) => a.id).join();
   if (signature !== dueSignature) {
@@ -760,6 +762,10 @@ function tick() {
     if (sheetEl.hidden && !isTyping()) render();
   }
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) tick();
+});
 
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

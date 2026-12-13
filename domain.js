@@ -253,6 +253,31 @@ async function phoneNotify(title, body) {
     new Notification(title, options);
   } catch { /* notifications not available here */ }
 }
+const REMIND_LEAD_MS = 30 * 60 * 1000;
+
+function remindUpcoming() {
+  const now = Date.now();
+  const keys = new Set(state.remindedKeys || []);
+  const due = [];
+  state.appointments.forEach((appt) => {
+    if (!isActive(appt)) return;
+    const start = startsAt(appt).getTime();
+    if (!start || Number.isNaN(start)) return;
+    const key = `${appt.id}|${appt.date}|${appt.time}`;
+    if (keys.has(key)) return;
+    if (now < start - REMIND_LEAD_MS || now >= start) return;
+    keys.add(key);
+    due.push({ appt, start });
+  });
+  if (!due.length) return;
+  state.remindedKeys = [...keys].slice(-400);
+  due.forEach(({ appt, start }) => {
+    const person = customer(appt.customerId);
+    const mins = Math.max(1, Math.round((start - Date.now()) / 60000));
+    const title = mins >= 25 ? "Σε μισή ώρα" : `Σε ${mins} ${mins === 1 ? "λεπτό" : "λεπτά"}`;
+    pushNote(title, `${appt.time} · ${person ? person.name : "Ραντεβού"}`, true, appt.id);
+  });
+}
 function dailyReminder() {
   const today = todayISO();
   if (state.notifiedOn === today) return;
