@@ -383,7 +383,7 @@ function syncPanel() {
   const email = (auth.session && auth.session.email) || "";
   return `<article class="panel">
     <strong>Λογαριασμός και συγχρονισμός</strong>
-    ${email ? `<p class="sub">Συνδεδεμένος ως <b>${esc(email)}</b></p>` : ""}
+    ${email ? `<p class="sub">Συνδεδεμένος ως <b>${esc(email)}</b>${readOnly() ? " · μόνο προβολή" : ""}</p>` : ""}
     <p class="sync-state ${sync.status}"><span class="sync-dot ${sync.status === "ok" ? "ok" : sync.status === "syncing" ? "busy" : "bad"}"></span>${labels[sync.status] || labels.off}</p>
     ${sync.error ? `<p class="map-status bad">${esc(sync.error)}</p>` : ""}
     <p class="note">Όσοι έχουν λογαριασμό βλέπουν και αλλάζουν τα ίδια δεδομένα.</p>
@@ -464,6 +464,13 @@ function render() {
   paintBadge();
   paintBrand();
   paintSync();
+  paintRole();
+}
+function paintRole() {
+  const viewer = readOnly();
+  document.body.classList.toggle("readonly", viewer);
+  const tag = document.getElementById("role-tag");
+  if (tag) tag.hidden = !viewer;
 }
 function go(next) {
   view = next;

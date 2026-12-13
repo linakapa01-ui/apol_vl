@@ -17,6 +17,18 @@ create table if not exists public.app_members (
 alter table public.app_members enable row level security;
 revoke all on public.app_members from anon, authenticated;
 
+-- Ρόλος: 'editor' (βλέπει και αλλάζει) ή 'viewer' (μόνο βλέπει).
+-- Όσοι υπήρχαν ήδη γίνονται 'editor', άρα δεν αλλάζει τίποτα για αυτούς.
+alter table public.app_members add column if not exists role text not null default 'editor';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'app_members_role_check') then
+    alter table public.app_members
+      add constraint app_members_role_check check (role in ('editor', 'viewer'));
+  end if;
+end
+$$;
+
 -- 2. Τα δεδομένα της εφαρμογής (μία κοινή εγγραφή για όλους τους χρήστες)
 create table if not exists public.app_data (
   id text primary key default 'main',
@@ -76,10 +88,32 @@ begin
     raise exception 'not a member' using errcode = '42501';
   end if;
   return (
-    select json_build_object('data', data, 'updated_at', updated_at)
+    select json_build_object(
+      'data', data,
+      'updated_at', updated_at,
+      'role', (select role from public.app_members where user_id = auth.uid())
+    )
     from public.app_data
     where id = 'main'
   );
+end;
+$$;
+
+create or replace function public.app_my_role()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  r text;
+begin
+  select role into r from public.app_members where user_id = auth.uid();
+  if r is null then
+    raise exception 'not a member' using errcode = '42501';
+  end if;
+  return r;
 end;
 $$;
 
@@ -113,6 +147,11 @@ begin
     raise exception 'not a member' using errcode = '42501';
   end if;
 
+  -- Όσοι έχουν ρόλο 'viewer' δεν μπορούν να γράψουν, ό,τι κι αν στείλει η εφαρμογή τους.
+  if not exists (select 1 from public.app_members where user_id = auth.uid() and role = 'editor') then
+    raise exception 'read only';
+  end if;
+
   select updated_at into current_ts from public.app_data where id = 'main' for update;
 
   if not found then
@@ -137,19 +176,26 @@ $$;
 
 -- 7. Δικαιώματα: μόνο συνδεδεμένοι χρήστες, όχι ανώνυμοι
 revoke all on function public.app_is_member() from public, anon;
+revoke all on function public.app_my_role() from public, anon;
 revoke all on function public.app_get_state() from public, anon;
 revoke all on function public.app_get_version() from public, anon;
 revoke all on function public.app_put_state(jsonb, timestamptz) from public, anon;
 grant execute on function public.app_is_member() to authenticated;
+grant execute on function public.app_my_role() to authenticated;
 grant execute on function public.app_get_state() to authenticated;
 grant execute on function public.app_get_version() to authenticated;
 grant execute on function public.app_put_state(jsonb, timestamptz) to authenticated;
 
--- ΠΡΟΣΘΗΚΗ ΜΕΛΟΥΣ (κάνε το αφού φτιάξεις τον χρήστη στο Authentication -> Users):
+-- ΠΡΟΣΘΗΚΗ ΜΕΛΟΥΣ (κάνε το αφού φτιάξεις τον χρήστη στο Authentication -> Users).
+-- Ρόλος 'editor' = βλέπει και αλλάζει, 'viewer' = μόνο βλέπει:
 --
---   insert into public.app_members (user_id, email)
---   select id, email from auth.users where email = 'nikos@example.com'
---   on conflict do nothing;
+--   insert into public.app_members (user_id, email, role)
+--   select id, email, 'editor' from auth.users where email = 'nikos@example.com'
+--   on conflict (user_id) do update set role = excluded.role;
+--
+-- ΑΛΛΑΓΗ ΡΟΛΟΥ (ισχύει στον επόμενο συγχρονισμό):
+--
+--   update public.app_members set role = 'viewer' where email = 'nikos@example.com';
 --
 -- ΑΠΟΚΛΕΙΣΜΟΣ ΜΕΛΟΥΣ (χάνει την πρόσβαση αμέσως):
 --
@@ -157,4 +203,4 @@ grant execute on function public.app_put_state(jsonb, timestamptz) to authentica
 --
 -- ΛΙΣΤΑ ΜΕΛΩΝ:
 --
---   select email, created_at from public.app_members order by created_at;
+--   select email, role, created_at from public.app_members order by created_at;

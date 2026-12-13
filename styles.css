@@ -634,3 +634,14 @@ label.recip.nophone { opacity: 0.5; cursor: not-allowed; }
 body.locked .app, body.locked .sheet { display: none; }
 body.locked { overflow: hidden; }
 .sub-form { display: grid; gap: 10px; margin-top: 12px; }
+
+/* Ρόλος «μόνο προβολή»: κρύβονται τα κουμπιά που αλλάζουν δεδομένα */
+.role-tag { margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--c-amber); background: rgba(var(--c-amber-rgb), 0.14); border: 1px solid rgba(var(--c-amber-rgb), 0.4); }
+body.readonly [data-action="new-customer"], body.readonly [data-action="import-contacts"],
+body.readonly [data-action="edit-customer"], body.readonly [data-action="delete-customer"],
+body.readonly [data-action="new-appt"], body.readonly [data-action="new-appt-day"], body.readonly [data-action="appt-for"],
+body.readonly [data-action="edit-appt"], body.readonly [data-action="repeat-appt"], body.readonly [data-action="restore-appt"],
+body.readonly [data-action="delete-appt"], body.readonly [data-action="outcome"], body.readonly [data-action="outcome-no"],
+body.readonly [data-action="tpl-new"], body.readonly [data-action="tpl-edit"], body.readonly [data-action="tpl-delete"],
+body.readonly [data-action="cat-remove"], body.readonly [data-action="logo-reset"],
+body.readonly #profile-form, body.readonly #cat-form, body.readonly .file-btn { display: none !important; }

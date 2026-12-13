@@ -265,6 +265,7 @@ function dailyReminder() {
   pushNote("Σήμερα", `${list.length} ραντεβού. Πρώτο στις ${first.time}${person ? `, ${person.name}` : ""}.`, true);
 }
 function checkOutcomes() {
+  if (readOnly()) return;
   const fresh = dueAppointments().filter((a) => !a.promptedAt);
   if (!fresh.length) return;
   fresh.forEach((appt) => {

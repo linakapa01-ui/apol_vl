@@ -33,6 +33,16 @@ document.getElementById("theme").addEventListener("click", () => {
 });
 document.getElementById("bell").addEventListener("click", notesSheet);
 
+const READONLY_MESSAGE = "Ο λογαριασμός σου είναι μόνο για προβολή. Δεν μπορείς να αλλάξεις δεδομένα.";
+// Ενέργειες που αλλάζουν δεδομένα. Για όσους έχουν ρόλο «μόνο προβολή» μπλοκάρονται.
+const WRITE_ACTIONS = new Set([
+  "new-customer", "import-contacts", "imp-device", "imp-confirm", "edit-customer",
+  "new-appt", "new-appt-day", "appt-for", "edit-appt", "repeat-appt", "restore-appt",
+  "delete-appt", "delete-customer", "outcome", "outcome-no", "outcome-tab",
+  "add-customer-from-appt", "tpl-new", "tpl-edit", "tpl-delete", "ph-insert",
+  "cat-remove", "logo-reset"
+]);
+
 document.body.addEventListener("click", (event) => {
   if (!event.target.closest("#cust-picker")) closePicker();
   if (event.target.closest("a")) return;
@@ -45,6 +55,10 @@ document.body.addEventListener("click", (event) => {
   const [action, arg] = String(target.dataset.action).split(":");
   const id = target.dataset.id;
   const value = target.dataset.v;
+  if (readOnly() && WRITE_ACTIONS.has(action)) {
+    toast(READONLY_MESSAGE);
+    return;
+  }
   switch (action) {
     case "close": closeSheet(); break;
     case "more": moreSheet(); break;
@@ -146,6 +160,11 @@ document.body.addEventListener("click", (event) => {
 
 document.body.addEventListener("change", (event) => {
   const el = event.target;
+  if (readOnly() && (el.id === "logo-file" || el.id === "imp-file")) {
+    el.value = "";
+    toast(READONLY_MESSAGE);
+    return;
+  }
   if (el.form && el.form.id === "appt-form" && ["date", "time", "duration"].includes(el.name)) refreshAgenda();
   if (el.type === "date" && el.name === "date") {
     const hint = el.closest("label") && el.closest("label").querySelector(".day-hint");
@@ -382,6 +401,10 @@ function mapStatusError(parsed, fallback) {
 document.body.addEventListener("submit", (event) => {
   const form = event.target;
   event.preventDefault();
+  if (readOnly() && form.id !== "login-form" && form.id !== "pw-form") {
+    toast(READONLY_MESSAGE);
+    return;
+  }
 
   if (form.id === "customer-form") {
     const data = formData(form);
@@ -575,6 +598,7 @@ document.body.addEventListener("submit", (event) => {
       .then(() => {
         form.reset();
         showLoginMessage("", false);
+        recheckRole();
         startApp();
       })
       .catch((error) => showLoginMessage(error.message || "Δεν έγινε η σύνδεση.", true))
@@ -675,6 +699,15 @@ function startApp() {
   syncNow();
 }
 onAuthLost = (message) => showLogin(message);
+// wasConfirmed: ο ρόλος ήταν ήδη γνωστός από τη βάση, άρα ο διαχειριστής τον άλλαξε τώρα.
+// Στην πρώτη σύνδεση ή εκκίνηση δεν δείχνουμε μήνυμα, απλώς προσαρμόζεται η οθόνη.
+onRoleChange = (wasConfirmed) => {
+  if (document.body.classList.contains("locked")) return;
+  closeSheet();
+  render();
+  if (!wasConfirmed) return;
+  toast(readOnly() ? "Ο διαχειριστής άλλαξε τον λογαριασμό σου σε μόνο προβολή." : "Μπορείς πλέον να αλλάζεις δεδομένα.");
+};
 
 async function signOutFlow() {
   if (!confirm("Να γίνει αποσύνδεση; Τα δεδομένα θα σβηστούν από αυτή τη συσκευή και θα τα ξαναβρείς όταν συνδεθείς.")) return;

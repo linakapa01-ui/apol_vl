@@ -2,6 +2,7 @@ const KEY = "nv-vlachos-v1";
 const SYNC_KEY = "nv-vlachos-sync";
 const DIRTY_KEY = "nv-vlachos-dirty";
 const BACKUP_KEY = "nv-vlachos-lastbackup";
+const ROLE_KEY = "nv-vlachos-role";
 const COLLECTIONS = ["customers", "appointments", "templates"];
 const DEFAULT_CATEGORIES = ["Απεντόμωση", "Μυοκτονία", "Απολύμανση", "Μυρμήγκια", "Κουνούπια", "Άλλο"];
 const TOMBSTONE_DAYS = 90;
@@ -190,6 +191,55 @@ function syncConfigured() {
 function syncEnabled() {
   return syncConfigured() && signedIn();
 }
+
+// Ρόλος χρήστη: "editor" (βλέπει και αλλάζει) ή "viewer" (μόνο βλέπει).
+// Η πραγματική προστασία είναι στη βάση (app_put_state). Εδώ κρύβονται απλώς οι ενέργειες.
+let role = (() => { try { return localStorage.getItem(ROLE_KEY) || "editor"; } catch { return "editor"; } })();
+let roleChecked = false;
+let roleAt = 0;
+const ROLE_RECHECK_MS = 5 * 60 * 1000;
+let onRoleChange = () => {};
+function readOnly() {
+  return syncEnabled() && role === "viewer";
+}
+function setRole(value) {
+  if (value !== "viewer" && value !== "editor") return;
+  const wasConfirmed = roleChecked;
+  roleChecked = true;
+  roleAt = Date.now();
+  if (value === role) return;
+  role = value;
+  try { localStorage.setItem(ROLE_KEY, role); } catch { /* ignore */ }
+  onRoleChange(wasConfirmed);
+}
+async function checkRole() {
+  try {
+    setRole(await rpc("app_my_role", {}));
+  } catch (error) {
+    // Παλιό supabase.sql χωρίς ρόλους: όλοι είναι editors, όπως πριν.
+    if (error && error.status === 404) setRole("editor");
+    else throw error;
+  }
+}
+// Μετά από νέα σύνδεση ο ρόλος ξαναελέγχεται από τη βάση στον πρώτο συγχρονισμό.
+function recheckRole() {
+  roleChecked = false;
+}
+
+// Ο «θεατής» δεν στέλνει ποτέ δεδομένα. Παίρνει ακριβώς ό,τι υπάρχει στη βάση, και
+// κάθε τοπική αλλαγή που τυχόν έγινε αναιρείται.
+function adoptRemote(remote) {
+  const before = JSON.stringify(snapshot());
+  COLLECTIONS.forEach((name) => {
+    state[name] = Array.isArray(remote[name]) ? remote[name] : [];
+    state.tombstones[name] = { ...((remote.tombstones || {})[name] || {}) };
+  });
+  if (remote.settings) state.settings = remote.settings;
+  normalise(state);
+  initKnown();
+  persist();
+  return JSON.stringify(snapshot()) !== before;
+}
 function setSyncStatus(status, error = "") {
   sync.status = status;
   sync.error = error;
@@ -208,12 +258,20 @@ async function rpc(name, body, canRetry = true) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${name}`, {
-      method: "POST",
-      headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
+    let response;
+    try {
+      response = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+    } catch {
+      // Χωρίς σήμα, ή ο διακομιστής δεν απαντά: δεν είναι σφάλμα της εφαρμογής.
+      const failure = new Error("Δεν υπάρχει σύνδεση με τη βάση.");
+      failure.network = true;
+      throw failure;
+    }
     if (response.status === 401 && canRetry) {
       // Το token μπορεί να έληξε νωρίτερα από το αναμενόμενο: ανανέωση και μία νέα προσπάθεια.
       clearTimeout(timer);
@@ -266,17 +324,23 @@ async function syncNow() {
   sync.busy = true;
   setSyncStatus("syncing");
   let remoteChanged = false;
+  let retrySoon = false;
   try {
+    // Ο ρόλος ελέγχεται στην αρχή και ξανά κάθε λίγα λεπτά, ώστε μια αλλαγή από τον
+    // διαχειριστή να φτάνει στη συσκευή χωρίς να χρειάζεται επανεκκίνηση.
+    if (!roleChecked || Date.now() - roleAt > ROLE_RECHECK_MS) await checkRole();
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt === 0 && remoteVersion && versionApi) {
         if (dirty) {
-          stamp();
-          persist();
-          const quick = await rpc("app_put_state", { p_data: snapshot(), p_expected: remoteVersion });
-          if (quick) {
-            remoteVersion = quick;
-            setDirty(false);
-            break;
+          if (!readOnly()) {
+            stamp();
+            persist();
+            const quick = await rpc("app_put_state", { p_data: snapshot(), p_expected: remoteVersion });
+            if (quick) {
+              remoteVersion = quick;
+              setDirty(false);
+              break;
+            }
           }
         } else {
           const current = await peekVersion();
@@ -284,8 +348,14 @@ async function syncNow() {
         }
       }
       const remote = await rpc("app_get_state", {});
+      if (remote && remote.role) setRole(remote.role);
       remoteVersion = remote ? remote.updated_at : null;
       const hasData = Boolean(remote && remote.data && Object.keys(remote.data).length);
+      if (readOnly()) {
+        if (hasData && adoptRemote(remote.data)) remoteChanged = true;
+        setDirty(false);
+        break;
+      }
       if (hasData && mergeRemote(remote.data)) {
         remoteChanged = true;
         initKnown();
@@ -308,6 +378,12 @@ async function syncNow() {
       setSyncStatus("off");
     } else if (error && error.network) {
       setSyncStatus("offline");
+    } else if (error && error.status === 400 && /read only/i.test(String(error.message))) {
+      // Ο διαχειριστής άλλαξε τον ρόλο σε «μόνο προβολή»: τραβάμε ξανά τα δεδομένα της βάσης.
+      remoteVersion = null;
+      setRole("viewer");
+      setSyncStatus("ok");
+      retrySoon = true;
     } else if (error && (error.status === 401 || error.status === 403)) {
       remoteVersion = null;
       setSyncStatus("off");
@@ -319,6 +395,7 @@ async function syncNow() {
     }
   } finally {
     sync.busy = false;
+    if (retrySoon) setTimeout(syncNow, 50);
   }
 }
 
@@ -335,9 +412,11 @@ async function flushSync() {
 function wipeLocal() {
   remoteVersion = null;
   clearTimeout(pushTimer);
-  [KEY, DIRTY_KEY, SYNC_KEY, BACKUP_KEY].forEach((key) => {
+  [KEY, DIRTY_KEY, SYNC_KEY, BACKUP_KEY, ROLE_KEY].forEach((key) => {
     try { localStorage.removeItem(key); } catch { /* ignore */ }
   });
+  role = "editor";
+  roleChecked = false;
   // Μηδενίζεται και η μνήμη, ώστε να μη ξαναγραφτούν τα παλιά δεδομένα από κάποια αποθήκευση.
   state = normalise(seed());
   dirty = false;
