@@ -2,6 +2,7 @@ let msgText = "";
 let msgTemplateId = "";
 let msgSelected = new Set();
 let msgSearch = "";
+let msgDay = "";
 let msgFilter = { cat: "", owe: false };
 
 const PLACEHOLDERS = ["{όνομα}", "{ημερομηνία}", "{ώρα}", "{ποσό}", "{διεύθυνση}"];
@@ -24,10 +25,28 @@ function smsHref(numbers, body) {
   const sep = isIOS() ? "&" : "?";
   return `sms:${list}${sep}body=${encodeURIComponent(body)}`;
 }
+function visitsOn(date) {
+  return state.appointments
+    .filter((a) => a.date === date && occupiesTime(a))
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+function visitTime(personId) {
+  if (!msgDay) return "";
+  const appt = visitsOn(msgDay).find((a) => a.customerId === personId);
+  return appt ? appt.time : "";
+}
 function recipients() {
-  return state.customers.filter((c) => matchesText(`${c.name} ${c.address} ${c.phone}`, msgSearch)
+  const people = msgDay
+    ? [...new Map(visitsOn(msgDay).map((a) => [a.customerId, customer(a.customerId)])).values()].filter(Boolean)
+    : state.customers;
+  return people.filter((c) => matchesText(`${c.name} ${c.address} ${c.phone}`, msgSearch)
     && (!msgFilter.cat || customerCategories(c).includes(msgFilter.cat))
     && (!msgFilter.owe || state.appointments.some((a) => a.customerId === c.id && a.status === "pending")));
+}
+function selectDayCustomers(date) {
+  msgDay = date || "";
+  msgSelected = msgDay ? new Set(recipients().filter((c) => has(c.phone)).map((c) => c.id)) : new Set();
+  refreshMessageParts();
 }
 
 function recipientList() {
@@ -38,8 +57,8 @@ function recipientList() {
     <div class="recip-list">${list.map((c) => `<label class="recip${msgSelected.has(c.id) ? " on" : ""}${has(c.phone) ? "" : " nophone"}">
         <input type="checkbox" data-msg-pick="${esc(c.id)}"${msgSelected.has(c.id) ? " checked" : ""}${has(c.phone) ? "" : " disabled"}>
         <span class="box">${icon("check")}</span>
-        <span class="recip-info"><strong>${esc(c.name)}</strong><small>${has(c.phone) ? esc(c.phone) : "Χωρίς τηλέφωνο"} · ${esc(areaOf(c.address))}</small></span>
-      </label>`).join("") || emptyBox("Δεν βρέθηκε πελάτης.")}</div>`;
+        <span class="recip-info"><strong>${esc(c.name)}</strong><small>${visitTime(c.id) ? `${esc(visitTime(c.id))} · ` : ""}${has(c.phone) ? esc(c.phone) : "Χωρίς τηλέφωνο"} · ${esc(areaOf(c.address))}</small></span>
+      </label>`).join("") || emptyBox(msgDay ? "Κανένα ραντεβού αυτή τη μέρα." : "Δεν βρέθηκε πελάτης.")}</div>`;
 }
 function sendPanel() {
   const chosen = state.customers.filter((c) => msgSelected.has(c.id) && has(c.phone));
@@ -71,11 +90,21 @@ function sendSheet(id) {
   msgTemplateId = id;
   msgText = t.text;
   msgSearch = "";
+  msgDay = "";
+  msgSelected = new Set();
   openSheet(`<h2>${esc(t.title)}</h2>
     <input class="search" id="msg-search" type="search" placeholder="Αναζήτηση πελάτη" autocomplete="off">
+    <div id="msg-daybar">${msgDayBar()}</div>
     <div class="fchips" id="msg-filters">${msgFilterChips()}</div>
     <div id="msg-recips">${recipientList()}</div>
     <div class="send-bar" id="msg-send">${sendPanel()}</div>`, "send-sheet");
+}
+function msgDayBar() {
+  const today = todayISO();
+  const tomorrow = addDays(today, 1);
+  const chip = (date, label) => `<button type="button" class="fchip${msgDay === date ? " on" : ""}" data-action="msg-day" data-v="${date}">${label}</button>`;
+  return `<label class="msg-day-field">Πελάτες με ραντεβού<input type="date" id="msg-day" value="${esc(msgDay)}"></label>
+    <div class="fchips">${chip(today, "Σήμερα")}${chip(tomorrow, "Αύριο")}</div>`;
 }
 function msgFilterChips() {
   const chip = (action, value, label, on) => `<button type="button" class="fchip${on ? " on" : ""}" data-action="${action}" data-v="${esc(value)}">${esc(label)}</button>`;
@@ -85,6 +114,7 @@ function refreshMessageParts() {
   const recips = document.getElementById("msg-recips");
   const send = document.getElementById("msg-send");
   const filters = document.getElementById("msg-filters");
+  const daybar = document.getElementById("msg-daybar");
   const listBox = recips && recips.querySelector(".recip-list");
   const scroll = listBox ? listBox.scrollTop : 0;
   if (recips) {
@@ -94,6 +124,7 @@ function refreshMessageParts() {
   }
   if (send) send.innerHTML = sendPanel();
   if (filters) filters.innerHTML = msgFilterChips();
+  if (daybar) daybar.innerHTML = msgDayBar();
 }
 
 function templateForm(id) {

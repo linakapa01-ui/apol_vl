@@ -543,6 +543,10 @@ label.recip.nophone { opacity: 0.5; cursor: not-allowed; }
 .msg-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
 .msg-row .icon-act { height: 40px; min-width: 40px; padding: 0 10px; }
 .send-sheet .search { margin-bottom: 10px; }
+.msg-day-field { display: block; margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.msg-day-field input { margin-top: 6px; }
+#msg-daybar { margin-bottom: 10px; }
+#msg-daybar .fchips { margin-top: 8px; }
 .send-bar { position: sticky; bottom: -1px; margin-top: 12px; padding: 12px 0 2px; background: var(--card); }
 .send-bar .solid { text-decoration: none; }
 .ghost.danger { color: var(--c-red); border-color: rgba(var(--c-red-rgb), 0.5); }

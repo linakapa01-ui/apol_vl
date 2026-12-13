@@ -123,6 +123,7 @@ document.body.addEventListener("click", (event) => {
       msgSearch = "";
       go("messages");
       break;
+    case "msg-day": selectDayCustomers(msgDay === value ? "" : value); break;
     case "msg-cat": msgFilter.cat = value; refreshMessageParts(); break;
     case "msg-owe": msgFilter.owe = !msgFilter.owe; refreshMessageParts(); break;
     case "ph-insert": {
@@ -198,6 +199,10 @@ document.body.addEventListener("change", (event) => {
     if (el.checked) msgSelected.add(el.dataset.msgPick);
     else msgSelected.delete(el.dataset.msgPick);
     refreshMessageParts();
+    return;
+  }
+  if (el.id === "msg-day") {
+    selectDayCustomers(el.value);
     return;
   }
   if (el.dataset && "msgAll" in el.dataset) {
@@ -298,6 +303,7 @@ document.body.addEventListener("input", (event) => {
   }
   if (el.id === "search") { query = el.value; refreshCustomerList(); return; }
   if (el.id === "msg-search") { msgSearch = el.value; refreshMessageParts(); return; }
+  if (el.id === "msg-day") return;
   if (el.id === "msg-text") {
     msgText = el.value;
     const send = document.getElementById("msg-send");
