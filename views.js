@@ -386,12 +386,7 @@ function refreshCustomerList() {
 }
 
 function syncPanel() {
-  if (!syncConfigured()) {
-    return `<article class="panel">
-      <strong>Κοινά δεδομένα για όλους</strong>
-      <p class="note">Τώρα τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Για να τα βλέπουν και άλλοι (π.χ. ο Νίκος στο κινητό του) χρειάζεται μια δωρεάν βάση δεδομένων με σύνδεση ανά χρήστη. Οι οδηγίες είναι στο αρχείο <b>SETUP_SHARED.md</b>.</p>
-    </article>`;
-  }
+  if (!syncConfigured()) return "";
   const labels = { off: "Δεν έχει συνδεθεί", syncing: "Γίνεται συγχρονισμός…", ok: `Συγχρονισμένο${sync.at ? ` · ${new Date(sync.at).toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" })}` : ""}`, error: "Σφάλμα συγχρονισμού", offline: "Χωρίς σύνδεση" };
   const email = (auth.session && auth.session.email) || "";
   return `<article class="panel">
