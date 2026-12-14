@@ -1,3 +1,29 @@
+function vcardValue(value) {
+  return String(value || "").replace(/[\r\n]+/g, " ").replace(/[,;\\]/g, "\\$&");
+}
+async function saveToContacts(person) {
+  if (!person) return;
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vcardValue(person.name)}`, `N:${vcardValue(person.name)};;;;`];
+  if (person.phone) lines.push(`TEL;TYPE=CELL:${vcardValue(person.phone)}`);
+  if (person.phone2) lines.push(`TEL;TYPE=CELL:${vcardValue(person.phone2)}`);
+  if (person.address) lines.push(`ADR;TYPE=HOME:;;${vcardValue(person.address)};;;;`);
+  lines.push("END:VCARD");
+  const file = new File([lines.join("\r\n")], `${person.name || "πελάτης"}.vcf`, { type: "text/vcard" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: person.name });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  toast("Άνοιξε το αρχείο και πάτα προσθήκη στις επαφές.");
+}
 function toast(message) {
   const el = document.getElementById("toast");
   el.textContent = message;
@@ -80,6 +106,15 @@ document.body.addEventListener("click", (event) => {
     case "imp-device": importFromDevice(); break;
     case "imp-confirm": importConfirm(); break;
     case "edit-customer": customerForm(customer(id)); break;
+    case "save-contact": saveToContacts(customer(id)); break;
+    case "appt-more": {
+      const box = document.getElementById("appt-extra");
+      if (!box) break;
+      box.hidden = !box.hidden;
+      target.setAttribute("aria-expanded", box.hidden ? "false" : "true");
+      target.textContent = box.hidden ? "Περισσότερα" : "Λιγότερα";
+      break;
+    }
     case "new-appt": apptForm(null, { customerId: id }); break;
     case "new-appt-day": apptForm(null, { date: target.dataset.date, prefill: target.dataset.time ? { time: target.dataset.time } : undefined }); break;
     case "pick-phone": phoneSheet(id, value); break;

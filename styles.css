@@ -346,6 +346,20 @@ html[data-theme="light"] .cal-legend .empty::before { background: #6EA36E; borde
 .owed { color: var(--c-orange); }
 
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.form label.bare { gap: 0; }
+.appt-form { gap: 8px; }
+.appt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.appt-form input, .appt-form select, .appt-form textarea { border-radius: 14px; }
+.appt-form textarea { min-height: 52px; }
+#appt-extra { display: grid; gap: 8px; }
+.more-toggle { justify-self: center; border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 15px; padding: 4px 8px; }
+.more-toggle::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.more-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+.appt-split { align-items: center; }
+.appt-save { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr); gap: 8px; align-items: center; }
+.appt-save .solid { min-height: 48px; border-radius: 16px; }
+.ag-line { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
 .form > *, .map-pick > *, .sheet-card > * { min-width: 0; max-width: 100%; }
 .form label, .fields label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); letter-spacing: 0.03em; font-weight: 600; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -395,13 +409,14 @@ select { padding-right: 34px; text-overflow: ellipsis; background-image: linear-
 
 .sheet { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; justify-items: center; }
 .sheet-backdrop { position: absolute; inset: 0; border: 0; background: rgba(0, 0, 0, 0.6); }
-.sheet-card { position: relative; width: min(100%, 700px); max-height: 92dvh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 14px 20px calc(26px + env(safe-area-inset-bottom)); animation: rise .22s ease; }
+.sheet-card { position: relative; width: min(100%, 700px); max-height: 92dvh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); animation: rise .22s ease; }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
-.sheet-card h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; }
+.sheet-card h2 { margin: 0 0 10px; padding-right: 46px; font-size: 22px; line-height: 1.2; }
 .sheet-sub { margin-bottom: 14px; }
 .sheet-card h2.section-label { font-size: 12px; margin: 22px 0 10px; }
-.sheet-close { position: sticky; top: 0; align-self: flex-end; width: 38px; height: 38px; margin-bottom: 4px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; z-index: 2; flex: none; }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.sheet-top { position: sticky; top: 0; z-index: 3; height: 0; display: flex; justify-content: flex-end; }
+.sheet-close { width: 38px; height: 38px; margin: 0; border-radius: 14px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; flex: none; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; padding-right: 46px; }
 .sheet-head h2 { margin-bottom: 2px; }
 .map-frame { width: 100%; height: 200px; border: 1px solid var(--line); border-radius: 14px; background: #111; margin: 6px 0; flex: none; }
 .map-pick { display: grid; gap: 10px; }

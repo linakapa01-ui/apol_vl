@@ -70,7 +70,7 @@ function applyTheme() {
 
 function openSheet(html, cls = "") {
   sheetBody.className = `sheet-card ${cls}`.trim();
-  sheetBody.innerHTML = `<button class="sheet-close" type="button" data-action="close" aria-label="Κλείσιμο">${icon("x")}</button>${html}`;
+  sheetBody.innerHTML = `<div class="sheet-top"><button class="sheet-close" type="button" data-action="close" aria-label="Κλείσιμο">${icon("x")}</button></div>${html}`;
   sheetEl.hidden = false;
   sheetBody.scrollTop = 0;
   document.body.classList.add("sheet-open");

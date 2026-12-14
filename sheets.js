@@ -159,6 +159,7 @@ function customerSheet(id) {
       ${call2 ? `<button class="ghost" type="button" data-action="pick-phone" data-id="${esc(person.id)}" data-v="call">${icon("phone")}Κλήση</button>` : call ? `<a class="ghost" href="${esc(call)}">${icon("phone")}Κλήση</a>` : ""}
       <button class="ghost" type="button" data-action="msg-customer" data-id="${esc(person.id)}">${icon("msg")}Μήνυμα</button>
       <button class="ghost" type="button" data-action="edit-customer" data-id="${esc(person.id)}">Διόρθωση</button>
+      <button class="ghost" type="button" data-action="save-contact" data-id="${esc(person.id)}">${icon("user")}Στις επαφές</button>
     </div>
     <h2 class="section-label">Ιστορικό πελάτη</h2>
     <div class="stack">${history.map((a) => cardHTML(a, { date: true })).join("") || emptyBox("Δεν υπάρχει καμία επίσκεψη ακόμα.")}</div>`);
@@ -248,9 +249,9 @@ function backToApptWith(customerId) {
 }
 function customerPicker(person) {
   return `<div class="picker" id="cust-picker">
-      <label for="cust-search">Πελάτης</label>
+      <label class="sr" for="cust-search">Πελάτης</label>
       <input type="hidden" name="customerId" id="cust-id" value="${esc(person ? person.id : "")}">
-      <input type="search" class="picker-input" id="cust-search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Αναζήτηση ονόματος, διεύθυνσης, τηλεφώνου" value="${esc(person ? person.name : "")}">
+      <input type="search" class="picker-input" id="cust-search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Πελάτης: όνομα, διεύθυνση, τηλ." value="${esc(person ? person.name : "")}">
       <div class="picker-list" id="cust-list" role="listbox" hidden></div>
       <p class="map-status bad" id="cust-error" hidden>Διάλεξε πελάτη από τη λίστα.</p>
     </div>`;
@@ -258,14 +259,15 @@ function customerPicker(person) {
 function agendaHTML(date, time, duration, excludeId) {
   const list = dayAgenda(date, excludeId);
   const clash = findClash(date, time, duration, excludeId);
-  const items = list.map((a) => {
-    const person = customer(a.customerId);
-    const end = minutesOf(a.time) + durationMinutes(a.duration);
-    const endText = `${String(Math.floor(end / 60) % 24).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
-    return `<span class="ag-item${clash && clash.id === a.id ? " clash" : ""}"><b>${esc(a.time)}–${endText}</b> ${esc(person ? person.name : "")}</span>`;
-  }).join("");
-  return `${clash ? `<p class="clash-msg">${icon("x")}${esc(clashText(clash))}</p>` : ""}
-    <div class="ag-row">${items || '<span class="ag-free">Ελεύθερη μέρα</span>'}</div>`;
+  if (clash) return `<p class="clash-msg">${icon("x")}${esc(clashText(clash))}</p>`;
+  if (!list.length) return `<p class="ag-line">Ελεύθερη μέρα</p>`;
+  return `<p class="ag-line">${list.length} ${list.length === 1 ? "ραντεβού" : "ραντεβού"} αυτή τη μέρα</p>`;
+}
+const DURATIONS = ["30 λεπτά", "45 λεπτά", "1 ώρα", "1 ώρα και 30 λεπτά", "2 ώρες"];
+function durationField(value) {
+  const current = value || "45 λεπτά";
+  const options = DURATIONS.includes(current) ? DURATIONS : [current, ...DURATIONS];
+  return `<label class="bare"><span class="sr">Χρόνος</span><select name="duration" aria-label="Χρόνος">${options.map((d) => `<option${d === current ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>`;
 }
 function refreshAgenda() {
   const form = document.getElementById("appt-form");
@@ -288,32 +290,39 @@ function apptForm(appt, opts = {}) {
     ...(opts.override || {})
   };
   if (!appt && a.date < todayISO()) a.date = todayISO();
+  if (!a.duration) a.duration = "45 λεπτά";
   const person = customer(a.customerId);
   const manholes = has(a.manholes) ? a.manholes === "Ναι" : Boolean(person && flagsOf(person).manholes);
   const services = [...new Set([...categories(), a.service].filter(Boolean))];
+  const extraOpen = Boolean(appt && (a.floor || a.floorPrice || a.notes || a.repeat));
   openSheet(`<h2>${appt ? "Διόρθωση ραντεβού" : "Νέο ραντεβού"}</h2>
     ${opts.banner ? `<p class="banner">${icon("repeat")}${esc(opts.banner)}</p>` : ""}
-    <form class="form" id="appt-form" data-id="${esc(appt ? appt.id : "")}" data-from="${esc(opts.fromId || "")}">
+    <form class="form appt-form" id="appt-form" data-id="${esc(appt ? appt.id : "")}" data-from="${esc(opts.fromId || "")}">
       ${customerPicker(person)}
-      ${apptLocation(person)}
-      <div class="grid-2">
-        <label>Ημερομηνία ${dayHint(a.date)}<input type="date" name="date" value="${esc(a.date)}"${appt ? "" : ` min="${esc(todayISO())}"`} required></label>
-        <label>Ώρα<input type="time" name="time" value="${esc(a.time)}" required></label>
+      <div class="appt-grid">
+        <label class="bare"><span class="sr">Ημερομηνία</span><input type="date" name="date" aria-label="Ημερομηνία" value="${esc(a.date)}"${appt ? "" : ` min="${esc(todayISO())}"`} required></label>
+        <label class="bare"><span class="sr">Ώρα</span><input type="time" name="time" aria-label="Ώρα" value="${esc(a.time)}" required></label>
       </div>
       <div class="day-agenda" id="day-agenda">${agendaHTML(a.date, a.time, a.duration, appt ? appt.id : "")}</div>
-      <div class="grid-2">
-        <label>Κατηγορία<select name="service">${services.map((s) => `<option ${a.service === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-        ${field("Εκτιμώμενος χρόνος", "duration", a.duration, 'placeholder="π.χ. 45 λεπτά"')}
+      <div class="appt-grid">
+        <label class="bare"><span class="sr">Κατηγορία</span><select name="service" aria-label="Κατηγορία">${services.map((s) => `<option ${a.service === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+        ${durationField(a.duration)}
       </div>
-      <div class="grid-2">
-        ${field("Όροφος", "floor", a.floor, 'placeholder="π.χ. 2ος"')}
-        ${field("Χρέωση ανά όροφο (€)", "floorPrice", a.floorPrice ?? (person && person.floorPrice) ?? "", 'inputmode="decimal" placeholder="π.χ. 15"')}
+      <button class="more-toggle" type="button" data-action="appt-more" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
+      <div id="appt-extra"${extraOpen ? "" : " hidden"}>
+        ${apptLocation(person)}
+        <div class="appt-grid">
+          <label class="bare"><span class="sr">Όροφος</span><input name="floor" aria-label="Όροφος" value="${esc(a.floor || "")}" placeholder="Όροφος"></label>
+          <label class="bare"><span class="sr">Χρέωση ανά όροφο</span><input name="floorPrice" aria-label="Χρέωση ανά όροφο" inputmode="decimal" value="${esc(a.floorPrice ?? (person && person.floorPrice) ?? "")}" placeholder="€ ανά όροφο"></label>
+        </div>
+        <label class="bare"><span class="sr">Επανάληψη</span><select name="repeat" aria-label="Επανάληψη">${REPEATS.map(([v, l]) => `<option value="${v}"${a.repeat === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+        ${checkField("manholes", "Φρεάτια", manholes)}
+        <label class="bare"><span class="sr">Σημειώσεις</span><textarea name="notes" aria-label="Σημειώσεις" placeholder="Σημειώσεις" rows="2">${esc(a.notes || "")}</textarea></label>
       </div>
-      ${checkField("manholes", "Άνοιγμα φρεατίων", manholes, "manhole")}
-      ${field("Κόστος αυτής της επίσκεψης", "cost", a.cost, 'placeholder="π.χ. 60€"')}
-      <label>Επανάληψη<select name="repeat">${REPEATS.map(([v, l]) => `<option value="${v}"${a.repeat === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-      <label>Σημειώσεις<textarea name="notes">${esc(a.notes || "")}</textarea></label>
-      <div class="actions"><button class="solid" type="submit">Αποθήκευση</button></div>
+      <div class="appt-save">
+        <label class="bare"><span class="sr">Κόστος</span><input name="cost" aria-label="Κόστος" value="${esc(a.cost || "")}" placeholder="Κόστος €"></label>
+        <button class="solid" type="submit">Αποθήκευση</button>
+      </div>
     </form>`);
   if (person && !person.lat) autoLocateSoon();
 }
