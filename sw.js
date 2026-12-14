@@ -3,7 +3,7 @@
 // Όταν αλλάξεις αυτό το αρχείο, ο browser το ενημερώνει μόνος του.
 // Αν χρειαστεί να καθαριστεί η παλιά αποθήκευση, αύξησε τον αριθμό στο SHELL_CACHE.
 const IMAGE_CACHE = "nv-images-1";
-const SHELL_CACHE = "nv-shell-18";
+const SHELL_CACHE = "nv-shell-19";
 const NETWORK_TIMEOUT = 4000;
 
 // Κατεβάζει το index.html και όλα τα αρχεία που φορτώνει, ώστε να είναι έτοιμα offline.

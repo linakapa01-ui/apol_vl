@@ -151,15 +151,31 @@ function importSheet() {
   openSheet(`<h2>Εισαγωγή επαφών</h2><div id="imp-body">${importChooser()}</div>`, "send-sheet");
 }
 
+const CONTACT_FILE_ACCEPT = ".vcf,.csv,text/vcard,text/x-vcard,text/directory,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel";
+
+function pickContactFile() {
+  const prev = document.getElementById("imp-file");
+  if (prev) prev.remove();
+  const input = document.createElement("input");
+  input.type = "file";
+  input.id = "imp-file";
+  input.accept = CONTACT_FILE_ACCEPT;
+  input.setAttribute("aria-hidden", "true");
+  input.style.cssText = "position:fixed;left:0;top:0;width:48px;height:48px;opacity:0";
+  document.body.appendChild(input);
+  input.click();
+}
+
 function importChooser() {
   return `${imp.error ? `<p class="map-status bad">${esc(imp.error)}</p>` : ""}
     <div class="imp-actions">
       ${contactsSupported() ? `<button class="solid big" type="button" data-action="imp-device">${icon("users")}Από τις επαφές του κινητού</button>` : ""}
-      <label class="${contactsSupported() ? "ghost" : "solid"} big file-btn imp-file">${icon("import")}Από αρχείο επαφών<input type="file" id="imp-file" hidden></label>
+      <button class="${contactsSupported() ? "ghost" : "solid"} big file-btn" type="button" data-action="imp-file">${icon("import")}Από αρχείο επαφών</button>
     </div>
+    ${isAndroid() ? `<p class="note">Διάλεξε Αρχεία ή Λήψεις και το αρχείο που τελειώνει σε .vcf.</p>` : ""}
     <details class="imp-help">
       <summary>Πώς βγάζω το αρχείο επαφών</summary>
-      <p><b>Android:</b> Επαφές → ☰ → Ρυθμίσεις → Εξαγωγή → αποθήκευση ως <b>.vcf</b>.</p>
+      <p><b>Android:</b> Επαφές → ☰ → Ρυθμίσεις → Εξαγωγή. Το αρχείο μένει στις <b>Λήψεις</b> και τελειώνει σε <b>.vcf</b>.</p>
       <p><b>iPhone:</b> Μπες στο icloud.com/contacts, επίλεξε όλες τις επαφές (Cmd/Ctrl+A), πάτα το γρανάζι → Εξαγωγή vCard.</p>
       <p><b>Google Επαφές:</b> contacts.google.com → Εξαγωγή → vCard ή Google CSV.</p>
       <p>Δουλεύει και αρχείο Excel που έχεις αποθηκεύσει ως <b>.csv</b> με στήλες όνομα, τηλέφωνο, διεύθυνση.</p>
@@ -213,15 +229,30 @@ async function importFromDevice() {
   }
 }
 
+function decodeContactBytes(buffer) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder("utf-16be").decode(bytes);
+  let text = new TextDecoder("utf-8").decode(bytes);
+  if (!/BEGIN:VCARD/i.test(text) && bytes.length > 8 && bytes[1] === 0 && bytes[3] === 0) text = new TextDecoder("utf-16le").decode(bytes);
+  return text.replace(/^\uFEFF/, "");
+}
+
 function importFromFile(file) {
   const reader = new FileReader();
   reader.onload = () => {
-    const text = String(reader.result || "");
-    const parsed = /BEGIN:VCARD/i.test(text) ? parseVCF(text) : parseCSV(text);
-    loadImportItems(parsed);
+    const text = decodeContactBytes(reader.result);
+    if (/BEGIN:VCARD/i.test(text)) loadImportItems(parseVCF(text));
+    else if (/[,;\t]/.test(text) && /\n/.test(text)) loadImportItems(parseCSV(text));
+    else {
+      imp.items = [];
+      imp.picked = new Set();
+      imp.error = "Αυτό δεν είναι αρχείο επαφών. Διάλεξε το .vcf από τις Λήψεις, όχι φωτογραφία.";
+      showImportPreview();
+    }
   };
   reader.onerror = () => { imp.error = "Δεν μπόρεσα να διαβάσω το αρχείο."; showImportPreview(); };
-  reader.readAsText(file);
+  reader.readAsArrayBuffer(file);
 }
 
 function importConfirm() {

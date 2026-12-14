@@ -91,7 +91,7 @@ document.getElementById("bell").addEventListener("click", notesSheet);
 const READONLY_MESSAGE = "Ο λογαριασμός σου είναι μόνο για προβολή. Δεν μπορείς να αλλάξεις δεδομένα.";
 // Ενέργειες που αλλάζουν δεδομένα. Για όσους έχουν ρόλο «μόνο προβολή» μπλοκάρονται.
 const WRITE_ACTIONS = new Set([
-  "new-customer", "import-contacts", "imp-device", "imp-confirm", "edit-customer",
+  "new-customer", "import-contacts", "imp-device", "imp-file", "imp-confirm", "edit-customer",
   "new-appt", "new-appt-day", "appt-for", "edit-appt", "repeat-appt", "restore-appt",
   "delete-appt", "delete-customer", "outcome", "outcome-no", "outcome-tab",
   "add-customer-from-appt", "tpl-new", "tpl-edit", "tpl-delete", "ph-insert",
@@ -133,6 +133,7 @@ document.body.addEventListener("click", (event) => {
     case "new-customer": customerForm(); break;
     case "import-contacts": importSheet(); break;
     case "imp-device": importFromDevice(); break;
+    case "imp-file": pickContactFile(); break;
     case "imp-confirm": importConfirm(); break;
     case "edit-customer": customerForm(customer(id)); break;
     case "save-contact": saveToContacts(customer(id)); break;
@@ -263,6 +264,7 @@ document.body.addEventListener("change", (event) => {
   }
   if (el.id === "imp-file" && el.files[0]) {
     importFromFile(el.files[0]);
+    el.remove();
     return;
   }
   if (el.dataset && el.dataset.impPick !== undefined) {
