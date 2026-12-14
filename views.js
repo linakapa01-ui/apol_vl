@@ -14,10 +14,10 @@ let renderLater = false;
 const NAV = [
   { id: "home", label: "Αρχική", icon: "home" },
   { id: "week", label: "Εβδομάδα", icon: "week" },
+  { id: "calendar", label: "Ημερολόγιο", icon: "cal" },
   { id: "customers", label: "Πελάτες", icon: "users" },
   { id: "dashboard", label: "Στατιστικά", icon: "chart" },
   { id: "schedule", label: "Πρόγραμμα", icon: "list", secondary: true },
-  { id: "calendar", label: "Ημερολόγιο", icon: "cal", secondary: true },
   { id: "messages", label: "Μηνύματα", icon: "msg", secondary: true },
   { id: "profile", label: "Προφίλ", icon: "user", secondary: true }
 ];
@@ -328,6 +328,18 @@ function calDayCard(date, open) {
     <div class="day-body">${list.map(weekRow).join("")}${slotStack(date)}</div>
   </details>`;
 }
+function glanceTimes(list) {
+  const groups = [];
+  list.forEach((a) => {
+    const last = groups[groups.length - 1];
+    if (last && last.time === a.time) last.n += 1;
+    else groups.push({ time: a.time, n: 1 });
+  });
+  const shown = groups.slice(0, 4);
+  const rest = groups.slice(4).reduce((n, g) => n + g.n, 0);
+  return shown.map((g) => `<span class="t">${esc(g.time)}${g.n > 1 ? `<i>×${g.n}</i>` : ""}</span>`).join("")
+    + (rest ? `<span class="t more">+${rest}</span>` : "");
+}
 function renderCalendar() {
   const year = cal.getFullYear();
   const month = cal.getMonth();
@@ -338,10 +350,11 @@ function renderCalendar() {
   for (let i = 0; i < firstPad; i++) cells += "<span></span>";
   for (let day = 1; day <= days; day++) {
     const date = iso(new Date(year, month, day));
-    const count = apptsOn(date).length;
+    const list = apptsOn(date);
     const past = date < today;
-    const cls = ["day", count ? "busy" : past ? "past" : "empty", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
-    cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}">${day}${count ? `<i>${count}</i>` : ""}</button>`;
+    const spoken = list.map((a) => `${a.time}${a.service ? ` ${a.service}` : ""}`).join(", ");
+    const cls = ["day", list.length ? "busy" : past ? "past" : "empty", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
+    cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}" aria-label="${esc(longDate(date))}${spoken ? `, ${esc(spoken)}` : ", κενή"}"><b>${day}</b>${glanceTimes(list)}</button>`;
   }
   const weekStartDate = mondayOf(today);
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i));
