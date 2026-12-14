@@ -187,14 +187,69 @@ function categoryChoices(selected) {
 }
 let returnAppt = null;
 
+function nameParts(c) {
+  const source = c || {};
+  if (source.firstName || source.lastName) return { firstName: source.firstName || "", lastName: source.lastName || "" };
+  const parts = String(source.name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return { firstName: "", lastName: "" };
+  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
+  return { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
+}
+function customerNames(form) {
+  if (form.elements.firstName) {
+    const firstName = String(form.elements.firstName.value || "").trim();
+    const lastName = String(form.elements.lastName ? form.elements.lastName.value : "").trim();
+    return { firstName, lastName, name: [firstName, lastName].filter(Boolean).join(" ") };
+  }
+  const name = String(form.elements.name ? form.elements.name.value : "").trim();
+  return { ...nameParts({ name }), name };
+}
+function quickCustomerForm(prefill) {
+  const c = prefill || {};
+  const parts = nameParts(c);
+  const extraOpen = Boolean(c.phone || c.phone2 || c.notes);
+  openSheet(`<h2>Νέος πελάτης</h2>
+    <p class="note">Βάλε όσα ξέρεις. Τα υπόλοιπα μπαίνουν μετά στην καρτέλα του.</p>
+    <form class="form appt-form" id="customer-form" data-id="" data-return="1" data-quick="1">
+      <div class="appt-grid">
+        ${field("Όνομα", "firstName", parts.firstName, 'placeholder="Όνομα"')}
+        ${field("Επώνυμο", "lastName", parts.lastName, 'placeholder="Επώνυμο"')}
+      </div>
+      <label>Τοποθεσία<input name="address" value="${esc(c.address || "")}" placeholder="Περιοχή ή διεύθυνση"></label>
+      <button class="more-toggle" type="button" data-action="toggle-more" data-box="cust-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
+      <div id="cust-extra"${extraOpen ? "" : " hidden"}>
+        <div class="appt-grid">
+          ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" placeholder="Αν το έχεις"')}
+          ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
+        </div>
+        <div class="check-group">
+          ${checkField("isBuilding", "Πολυκατοικία", false, "building")}
+          ${checkField("hasApts", "Έχει διαμερίσματα", false, "door")}
+          ${checkField("manholes", "Ανοίγει φρεάτια", false, "manhole")}
+        </div>
+        <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(c.categories || [])}</div>
+        <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
+      </div>
+      <button class="solid big" type="submit">Αποθήκευση</button>
+    </form>`);
+}
 function customerForm(person, opts = {}) {
+  if (opts.quick) {
+    quickCustomerForm(opts.prefill || {});
+    return;
+  }
   const c = person || opts.prefill || {};
+  const parts = nameParts(c);
   const flags = person ? flagsOf(person) : { building: true, apartments: false, manholes: false };
   const extraOpen = Boolean(person && (c.apartments || c.floorPrice || c.cost || c.lastDate || c.pest || c.notes));
+  const must = person ? "" : " required";
   openSheet(`<h2>${person ? "Διόρθωση πελάτη" : "Νέος πελάτης"}</h2>
     <form class="form" id="customer-form" data-id="${esc(person ? person.id : "")}"${opts.returnToAppt ? ' data-return="1"' : ""}>
-      ${field("Όνομα πελάτη", "name", c.name, "required")}
-      <label>Διεύθυνση<input name="address" id="map-address" value="${esc(c.address || "")}" required></label>
+      <div class="appt-grid">
+        ${field("Όνομα", "firstName", parts.firstName)}
+        ${field("Επώνυμο", "lastName", parts.lastName)}
+      </div>
+      <label>Διεύθυνση<input name="address" id="map-address" value="${esc(c.address || "")}"${must}></label>
       ${locationFields(c)}
       <div class="check-group">
         ${checkField("isBuilding", "Πολυκατοικία", flags.building, "building")}
@@ -203,7 +258,7 @@ function customerForm(person, opts = {}) {
       </div>
       <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(customerCategories(c))}</div>
       <div class="appt-grid">
-        ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" required')}
+        ${field("Τηλέφωνο", "phone", c.phone, `inputmode="tel"${must}`)}
         ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
       </div>
       <button class="more-toggle" type="button" data-action="toggle-more" data-box="cust-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
@@ -250,8 +305,8 @@ function newCustomerFromAppt(q) {
   returnAppt = form ? formData(form) : null;
   if (returnAppt) ['customerId', 'lat', 'lng', 'mapsUrl'].forEach((k) => delete returnAppt[k]);
   const text = String(q || "").trim();
-  const isPhone = /^[\d\s+()-]{5,}$/.test(text);
-  customerForm(null, { returnToAppt: true, prefill: isPhone ? { phone: text } : { name: text } });
+  const isPhone = /^[\d\s+()-]{6,}$/.test(text);
+  customerForm(null, { quick: true, prefill: isPhone ? { phone: text } : { name: text } });
 }
 function backToApptWith(customerId) {
   const prefill = returnAppt || {};

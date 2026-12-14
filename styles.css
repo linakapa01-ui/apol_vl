@@ -142,7 +142,8 @@ main { order: 1; padding: 10px 20px 8px; min-width: 0; }
 }
 .nav button.active .ico { color: var(--nav-icon); transform: translateY(-26px); }
 .nav .secondary { display: none; }
-.nav .more-btn { display: grid; }
+.nav .more-btn { display: flex; }
+.nav .more-btn::after { content: ""; display: block; height: calc(11px * 1.15); }
 html[data-theme="light"] .nav { background: #fff; border-color: rgba(47, 94, 54, 0.16); --nav-ring: var(--bg); --nav-active: #2F5E36; --nav-icon: #fff; }
 html[data-theme="light"] .nav button,
 html[data-theme="light"] .nav button span { color: #5A6658; }

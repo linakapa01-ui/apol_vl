@@ -531,6 +531,16 @@ document.body.addEventListener("submit", (event) => {
 
   if (form.id === "customer-form") {
     const data = formData(form);
+    const named = customerNames(form);
+    if (!named.name) {
+      toast("Βάλε όνομα ή επώνυμο.");
+      const focus = form.elements.firstName || form.elements.name;
+      if (focus) focus.focus();
+      return;
+    }
+    data.firstName = named.firstName;
+    data.lastName = named.lastName;
+    data.name = named.name;
     const existing = customer(form.dataset.id);
     const parsedPin = parseMapsUrl(data.mapsUrl);
     if (parsedPin && parsedPin.lat) {
@@ -546,11 +556,14 @@ document.body.addEventListener("submit", (event) => {
       data.lng = "";
       data.mapsUrl = "";
     }
-    data.isBuilding = form.elements.isBuilding.checked;
-    data.hasApts = form.elements.hasApts.checked;
-    data.manholes = form.elements.manholes.checked;
+    data.isBuilding = Boolean(form.elements.isBuilding && form.elements.isBuilding.checked);
+    data.hasApts = Boolean(form.elements.hasApts && form.elements.hasApts.checked);
+    data.manholes = Boolean(form.elements.manholes && form.elements.manholes.checked);
     data.categories = [...form.querySelectorAll('input[name="categories"]:checked')].map((el) => el.value);
     data.scope = data.isBuilding ? "Ολόκληρη πολυκατοικία" : data.hasApts ? "Μεμονωμένα διαμερίσματα" : "";
+    ["phone", "phone2", "address", "apartments", "floorPrice", "cost", "lastDate", "pest", "notes", "mapsUrl", "lat", "lng"].forEach((key) => {
+      if (data[key] == null) data[key] = "";
+    });
     const addToPhone = Boolean(form.elements.alsoContact && form.elements.alsoContact.checked);
     delete data.alsoContact;
     let saved = existing;
@@ -566,7 +579,7 @@ document.body.addEventListener("submit", (event) => {
       : `Αποθηκεύτηκε ο πελάτης ${data.name}.`;
     if (form.dataset.return) {
       backToApptWith(saved.id);
-      toast(addToPhone ? done : `Προστέθηκε ο πελάτης ${data.name}.`);
+      toast(addToPhone ? done : form.dataset.quick ? `Προστέθηκε ο ${data.name}. Την καρτέλα τη συμπληρώνεις όποτε θες.` : `Προστέθηκε ο πελάτης ${data.name}.`);
       if (addToPhone) saveToContacts(saved);
       return;
     }

@@ -25,10 +25,10 @@ const NAV = [
 function buildNav() {
   const nav = document.getElementById("nav");
   nav.innerHTML = NAV.map((item) => `<button type="button" data-view="${item.id}"${item.secondary ? ' class="secondary"' : ""}>${icon(item.icon)}<span>${item.label}</span></button>`).join("")
-    + `<button type="button" class="more-btn" data-action="more">${icon("more")}<span>Ακόμα</span></button>`;
+    + `<button type="button" class="more-btn" data-action="more" aria-label="Μενού">${icon("gear")}</button>`;
 }
 function moreSheet() {
-  openSheet(`<h2>Ακόμα</h2><div class="more-grid">${NAV.filter((n) => n.secondary).map((item) => `<button type="button" class="more-item" data-view="${item.id}">${icon(item.icon)}<span>${item.label}</span></button>`).join("")}</div>`);
+  openSheet(`<h2>Μενού</h2><div class="more-grid">${NAV.filter((n) => n.secondary).map((item) => `<button type="button" class="more-item" data-view="${item.id}">${icon(item.icon)}<span>${item.label}</span></button>`).join("")}</div>`);
 }
 
 function paintBadge() {
