@@ -1,4 +1,4 @@
 window.APP_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: ""
+  supabaseUrl: "https://metawnvgfwykjculyizd.supabase.co",
+  supabaseKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ldGF3bnZnZnd5a2pjdWx5aXpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3MzYwNDcsImV4cCI6MjEwNzMxMjA0N30.BbsFyea9RpYtsZguvsD4hqDQjWGDMXQtKiMGJ6xxc8k"
 };
