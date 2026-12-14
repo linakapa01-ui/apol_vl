@@ -250,6 +250,10 @@ a.meta, .kvs dd a { color: var(--accent); text-decoration: none; }
 .day-meta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .day-sum { font-weight: 800; color: var(--c-green); font-size: 14px; }
 .day-body { padding: 0 12px 12px; display: grid; gap: 8px; }
+.day-body .add-day { width: 100%; justify-content: center; }
+.day-acc.today .day-name { gap: 6px; }
+.day-acc.today summary { padding: 16px; }
+.week-rest { margin: 14px 0 0; }
 .week-row { --tone: var(--line-strong); display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; padding: 12px; border-radius: 14px; background: var(--chip); border-left: 4px solid var(--tone); cursor: pointer; align-items: start; }
 .week-time { font-weight: 800; font-size: 16px; color: var(--accent); }
 .week-main { display: grid; gap: 4px; min-width: 0; }

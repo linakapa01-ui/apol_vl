@@ -227,16 +227,21 @@ function renderWeek() {
     const activeList = list.filter(isActive);
     const dayTotal = activeList.reduce((t, a) => t + amountOf(a), 0);
     const past = date < today;
-    const open = date === today && thisWeek;
+    const isToday = date === today && thisWeek;
     const add = date >= today
-      ? `<button class="text-btn add-day" type="button" data-action="new-appt-day" data-date="${date}">${icon("plus")}Προσθήκη ραντεβού</button>`
+      ? `<button class="solid${isToday ? " big" : ""} add-day" type="button" data-action="new-appt-day" data-date="${date}">${icon("plus")}${isToday ? "Νέο ραντεβού" : "Ραντεβού αυτή τη μέρα"}</button>`
       : "";
-    return `<details class="day-acc${date === today ? " today" : ""}${past ? " past" : ""}"${open ? " open" : ""}>
-      <summary><span class="day-name"><b>${weekdayName(date)}${date === today ? '<em class="today-pill">Σήμερα</em>' : ""}</b><i>${esc(shortDate(date))}</i></span>
-        <span class="day-meta">${list.length ? `<span class="count-pill">${list.length} ${list.length === 1 ? "ραντεβού" : "ραντεβού"}</span>` : past ? "" : `<span class="muted-tag">Ελεύθερη μέρα</span>`}${dayTotal ? `<span class="day-sum">${esc(euro(dayTotal))}</span>` : ""}</span></summary>
+    const hint = list.length
+      ? `<span class="count-pill">${list.length} ${list.length === 1 ? "ραντεβού" : "ραντεβού"}</span>`
+      : past || isToday ? "" : `<span class="muted-tag">Πάτα για ραντεβού</span>`;
+    return `<details class="day-acc${isToday ? " today" : ""}${past ? " past" : ""}"${isToday ? " open" : ""}>
+      <summary><span class="day-name">${isToday ? '<em class="today-pill">Σήμερα</em>' : ""}<b>${weekdayName(date)}</b><i>${esc(shortDate(date))}</i></span>
+        <span class="day-meta">${hint}${dayTotal ? `<span class="day-sum">${esc(euro(dayTotal))}</span>` : ""}</span></summary>
       <div class="day-body">${add}${list.map(weekRow).join("") || '<p class="empty small">Κανένα ραντεβού.</p>'}</div>
     </details>`;
-  }).join("");
+  });
+  const todayCard = thisWeek ? rows[0] : "";
+  const otherCards = (thisWeek ? rows.slice(1) : rows).join("");
   viewEl.innerHTML = `<div class="week-bar">
       <button class="icon-btn" type="button" data-action="week-prev" aria-label="Προηγούμενη εβδομάδα">${icon("chevL")}</button>
       <div class="week-title"><strong>${esc(range)}</strong><span>${thisWeek ? "Αυτή την εβδομάδα" : `Εβδομάδα ${esc(longDate(days[0]))}`}</span></div>
@@ -246,7 +251,7 @@ function renderWeek() {
       ${kpi("Ραντεβού", active.length, "blue")}
       ${thisWeek ? "" : `<button class="ghost" type="button" data-action="week-today">Πίσω στη σημερινή</button>`}
     </div>
-    <div class="week-list">${rows}</div>
+    <div class="week-list">${todayCard}${otherCards ? `<p class="section-label week-rest">Οι άλλες μέρες</p>${otherCards}` : ""}</div>
     ${freePanel(days)}`;
 }
 function freePanel(days) {
