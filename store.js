@@ -88,6 +88,7 @@ function normalise(data) {
     if (!appt.log) appt.log = [];
   });
   pruneOrphans(data);
+  data._addressCleanup = tidyAllCustomerAddresses(data);
   return data;
 }
 
@@ -182,6 +183,7 @@ function mergeRemote(remote) {
     changed = true;
   }
   if (pruneOrphans(state)) changed = true;
+  if (tidyAllCustomerAddresses(state)) changed = true;
   return changed;
 }
 
@@ -443,6 +445,10 @@ try { localStorage.removeItem(SYNC_KEY); } catch { /* ignore */ }
 initKnown();
 stamp();
 persist();
+if (state._addressCleanup) {
+  delete state._addressCleanup;
+  setDirty(true);
+}
 setInterval(() => { if (!document.hidden) syncNow(); }, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
 window.addEventListener("online", syncNow);

@@ -186,13 +186,17 @@ document.body.addEventListener("click", (event) => {
         toast("Το ραντεβού διαγράφηκε.");
       }
       break;
-    case "delete-customer":
-      if (confirm("Να διαγραφεί ο πελάτης και όλα τα ραντεβού του;")) {
+    case "delete-customer": {
+      const who = customer(id);
+      const label = who && who.name ? who.name : "αυτόν τον πελάτη";
+      if (confirm(`Να διαγραφεί οριστικά ο πελάτης «${label}»;\nΘα σβηστούν και όλα τα ραντεβού του.`)) {
         removeCustomer(id);
+        closeSheet();
         go("customers");
-        toast("Ο πελάτης διαγράφηκε.");
+        toast(`Ο πελάτης ${label} διαγράφηκε.`);
       }
       break;
+    }
     case "filter-cat": custFilter.cat = value; refreshCustomerList(); break;
     case "filter-rating": custFilter.rating = value; refreshCustomerList(); break;
     case "dash-range": dashRange = value; render(); break;

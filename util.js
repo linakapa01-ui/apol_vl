@@ -159,6 +159,72 @@ function areaOf(address) {
   return parts.length >= 2 ? parts[parts.length - 2] : parts[0] || "";
 }
 
+// Σπάει τη διεύθυνση όταν μέσα της έχουν μπει τιμές ή σχόλια από την εισαγωγή.
+// Δεν αγγίζει όνομα ή τηλέφωνο. Το αρχικό κείμενο επιστρέφεται για τις σημειώσεις.
+function parseMixedAddress(raw) {
+  const text = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!text || !/€/.test(text)) return null;
+  const parts = text.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2 && !/€/.test(parts[0] || "")) return null;
+  const costBits = [];
+  const addressBits = [];
+  const filler = /^(και\s+)?(μόνη της|μόνος του|μόνη|μόνος|μόνο)\s+/i;
+  const notStreet = /όροφ|μαγαζ|διαμερ|τζελ|κουνουπ|μυρμηγκ|κατσαρ|συνεργ|κοινόχρ|μοναχη|ολόκληρ/i;
+  parts.forEach((part) => {
+    if (/^\d+(?:[.,]\d+)?\s*€$/.test(part)) {
+      costBits.push(part.replace(/\s+/g, ""));
+      return;
+    }
+    if (!/€/.test(part)) {
+      addressBits.push(part);
+      return;
+    }
+    const money = (part.match(/\d+(?:[.,]\d+)?\s*€/g) || []).map((s) => s.replace(/\s+/g, ""));
+    let rest = part.replace(/\d+(?:[.,]\d+)?\s*€/g, " ").replace(/\s+/g, " ").trim();
+    const candidate = rest.replace(filler, "").trim();
+    if (candidate && !notStreet.test(candidate) && /\d/.test(candidate) && /[Α-Ωα-ωA-Za-z]/.test(candidate)) {
+      addressBits.push(candidate);
+      rest = rest.replace(candidate, "").replace(/\s+/g, " ").trim();
+    } else if (candidate && !/\d/.test(candidate) && candidate.length > 2 && !notStreet.test(candidate)) {
+      addressBits.push(candidate);
+      rest = rest.replace(candidate, "").replace(/\s+/g, " ").trim();
+    }
+    const costPart = [...money, rest].filter(Boolean).join(" ").trim();
+    if (costPart) costBits.push(costPart);
+  });
+  const address = addressBits.join(", ").trim();
+  const cost = costBits.join(" · ").trim();
+  if (!address || address === text) return null;
+  return { address, cost, original: text };
+}
+function tidyCustomerAddress(person) {
+  if (!person) return false;
+  const parsed = parseMixedAddress(person.address);
+  if (!parsed) return false;
+  const noteLine = `Από διεύθυνση: ${parsed.original}`;
+  const notes = String(person.notes || "").trim();
+  if (!notes.includes(parsed.original)) person.notes = notes ? `${noteLine}\n${notes}` : noteLine;
+  if (!has(person.cost) && parsed.cost) person.cost = parsed.cost;
+  else if (has(parsed.cost) && has(person.cost) && !String(person.cost).includes("€") && /€/.test(parsed.cost)) {
+    person.notes = `${person.notes}\nΤιμές από διεύθυνση: ${parsed.cost}`.trim();
+  } else if (has(parsed.cost) && has(person.cost) && fold(person.cost) !== fold(parsed.cost) && !notes.includes(parsed.cost) && !String(person.notes || "").includes(parsed.cost)) {
+    person.notes = `${person.notes}\nΤιμές από διεύθυνση: ${parsed.cost}`.trim();
+  }
+  if (person.address !== parsed.address) {
+    person.address = parsed.address;
+    if (!has(person.mapsUrl)) {
+      person.lat = "";
+      person.lng = "";
+    }
+  }
+  return true;
+}
+function tidyAllCustomerAddresses(data) {
+  let count = 0;
+  (data.customers || []).forEach((person) => { if (tidyCustomerAddress(person)) count += 1; });
+  return count;
+}
+
 function euro(n) {
   const value = Number(n) || 0;
   const text = Number.isInteger(value) ? String(value) : value.toFixed(2).replace(".", ",");

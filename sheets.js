@@ -160,6 +160,7 @@ function customerSheet(id) {
       <button class="ghost" type="button" data-action="msg-customer" data-id="${esc(person.id)}">${icon("msg")}Μήνυμα</button>
       <button class="ghost" type="button" data-action="edit-customer" data-id="${esc(person.id)}">Διόρθωση</button>
       <button class="ghost" type="button" data-action="save-contact" data-id="${esc(person.id)}">${icon("user")}Στις επαφές</button>
+      <button class="ghost danger" type="button" data-action="delete-customer" data-id="${esc(person.id)}">${icon("trash")}Διαγραφή</button>
     </div>
     <h2 class="section-label">Ιστορικό πελάτη</h2>
     <div class="stack">${history.map((a) => cardHTML(a, { date: true })).join("") || emptyBox("Δεν υπάρχει καμία επίσκεψη ακόμα.")}</div>`);

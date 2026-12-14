@@ -265,6 +265,7 @@ function importConfirm() {
       lastDate: "", pest: "", notes: "", lat: "", lng: "", mapsUrl: "",
     });
   });
+  tidyAllCustomerAddresses({ customers: state.customers });
   save();
   pushNote("Πελατολόγιο", `Εισήχθησαν ${chosen.length} επαφές.`, false);
   closeSheet();
