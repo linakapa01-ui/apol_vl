@@ -1,8 +1,37 @@
 function vcardValue(value) {
   return String(value || "").replace(/[\r\n]+/g, " ").replace(/[,;\\]/g, "\\$&");
 }
+function isAndroid() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+function androidContactUrl(person) {
+  const extra = (key, value) => {
+    const clean = String(value || "").replace(/[\r\n]+/g, " ").trim();
+    return clean ? `S.${key}=${encodeURIComponent(clean)}` : "";
+  };
+  const parts = [
+    "action=android.intent.action.INSERT",
+    "type=vnd.android.cursor.dir/contact",
+    extra("name", person.name),
+    extra("phone", person.phone),
+    person.phone ? "i.phone_type=2" : "",
+    extra("secondary_phone", person.phone2),
+    person.phone2 ? "i.secondary_phone_type=2" : "",
+    extra("postal", person.address)
+  ].filter(Boolean);
+  return `intent:#Intent;${parts.join(";")};end`;
+}
+function openAndroidContact(person) {
+  if (!isAndroid()) return false;
+  const link = document.createElement("a");
+  link.href = androidContactUrl(person);
+  if (!/^intent:/i.test(link.href)) return false;
+  link.click();
+  return true;
+}
 async function saveToContacts(person) {
   if (!person) return;
+  if (openAndroidContact(person)) return;
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vcardValue(person.name)}`, `N:${vcardValue(person.name)};;;;`];
   if (person.phone) lines.push(`TEL;TYPE=CELL:${vcardValue(person.phone)}`);
   if (person.phone2) lines.push(`TEL;TYPE=CELL:${vcardValue(person.phone2)}`);
@@ -520,18 +549,29 @@ document.body.addEventListener("submit", (event) => {
     data.manholes = form.elements.manholes.checked;
     data.categories = [...form.querySelectorAll('input[name="categories"]:checked')].map((el) => el.value);
     data.scope = data.isBuilding ? "Ολόκληρη πολυκατοικία" : data.hasApts ? "Μεμονωμένα διαμερίσματα" : "";
+    const addToPhone = Boolean(form.elements.alsoContact && form.elements.alsoContact.checked);
+    delete data.alsoContact;
+    let saved = existing;
     if (existing) Object.assign(existing, data);
-    else state.customers.unshift({ id: uid("c"), ...data });
+    else {
+      saved = { id: uid("c"), ...data };
+      state.customers.unshift(saved);
+    }
     save();
     pushNote("Πελατολόγιο", `Αποθηκεύτηκε ο πελάτης ${data.name}.`, false);
+    const done = addToPhone
+      ? `Αποθηκεύτηκε ο ${data.name}. Στο κινητό πάτα αποθήκευση στην επαφή.`
+      : `Αποθηκεύτηκε ο πελάτης ${data.name}.`;
     if (form.dataset.return) {
-      backToApptWith(state.customers[0].id);
-      toast(`Προστέθηκε ο πελάτης ${data.name}.`);
+      backToApptWith(saved.id);
+      toast(addToPhone ? done : `Προστέθηκε ο πελάτης ${data.name}.`);
+      if (addToPhone) saveToContacts(saved);
       return;
     }
     closeSheet();
     go("customers");
-    toast(`Αποθηκεύτηκε ο πελάτης ${data.name}.`);
+    toast(done);
+    if (addToPhone) saveToContacts(saved);
     return;
   }
 

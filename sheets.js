@@ -219,6 +219,7 @@ function customerForm(person, opts = {}) {
         ${field("Είδος εντόμου / τρωκτικού", "pest", c.pest)}
         <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
       </div>
+      ${person ? "" : `<div class="check-group"${isAndroid() ? "" : " hidden"}>${checkField("alsoContact", "Και στις επαφές του κινητού", false, "user")}</div>`}
       <button class="solid big" type="submit">Αποθήκευση</button>
     </form>
     ${person ? `<div class="danger-zone"><button class="ghost danger" type="button" data-action="delete-customer" data-id="${esc(c.id)}">${icon("trash")}Διαγραφή πελάτη</button></div>` : ""}`);
