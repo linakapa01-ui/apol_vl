@@ -296,14 +296,15 @@ a.meta, .kvs dd a { color: var(--accent); text-decoration: none; }
 .day.past { background: transparent; color: #7F887C; }
 .day.today { background: #BDD8A0; color: #10180F; box-shadow: none; }
 .day.picked:not(.today) { box-shadow: inset 0 0 0 1.5px #BDD8A0; }
-.cal-legend { display: flex; gap: 14px; margin: 12px 0 0; font-size: 12px; font-weight: 800; color: var(--muted); }
-.cal-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
-.cal-legend .lg::before { content: ""; width: 12px; height: 12px; border-radius: 4px; }
-.cal-legend .empty::before { background: #1E281D; }
-.cal-legend .busy::before { width: 8px; height: 8px; border-radius: 50%; background: #D08A5C; }
+.cal-legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 22px; margin: 14px 0 2px; padding-top: 14px; border-top: 1px solid rgba(232, 236, 228, 0.16); font-size: 15px; font-weight: 600; line-height: 1; color: #c9d0c6; }
+.cal-legend .lg { display: inline-flex; align-items: center; gap: 8px; padding: 0; color: inherit; white-space: nowrap; }
+.cal-legend .lg::before { content: ""; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.cal-legend .empty::before { background: #8FB892; }
+.cal-legend .busy::before { background: #E0A882; }
 html[data-theme="light"] .cal-panel { background: #fff; }
 html[data-theme="light"] .day.future { background: #E7EFE4; }
-html[data-theme="light"] .cal-legend .empty::before { background: #E7EFE4; border: 1px solid rgba(47, 94, 54, 0.12); }
+html[data-theme="light"] .cal-legend { border-top-color: rgba(47, 94, 54, 0.16); color: #5c665c; }
+html[data-theme="light"] .cal-legend .empty::before { background: #6EA36E; border: 0; }
 .free-stack { display: grid; gap: 8px; }
 .free-slot { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(var(--c-green-rgb), 0.55); background: rgba(var(--c-green-rgb), 0.12); color: var(--c-green); font-weight: 800; font-size: 15px; cursor: pointer; }
 .free-slot em { font-style: normal; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
