@@ -328,18 +328,6 @@ function calDayCard(date, open) {
     <div class="day-body">${list.length ? list.map(weekRow).join("") : '<p class="empty small">Κανένα ραντεβού.</p>'}${slotStack(date)}</div>
   </details>`;
 }
-function glanceTimes(list) {
-  const groups = [];
-  list.forEach((a) => {
-    const last = groups[groups.length - 1];
-    if (last && last.time === a.time) last.n += 1;
-    else groups.push({ time: a.time, n: 1 });
-  });
-  const shown = groups.slice(0, 4);
-  const rest = groups.slice(4).reduce((n, g) => n + g.n, 0);
-  return shown.map((g) => `<span class="t">${esc(g.time)}${g.n > 1 ? `<i>×${g.n}</i>` : ""}</span>`).join("")
-    + (rest ? `<span class="t more">+${rest}</span>` : "");
-}
 function renderCalendar() {
   const year = cal.getFullYear();
   const month = cal.getMonth();
@@ -353,8 +341,9 @@ function renderCalendar() {
     const list = apptsOn(date);
     const past = date < today;
     const spoken = list.map((a) => `${a.time}${a.service ? ` ${a.service}` : ""}`).join(", ");
-    const cls = ["day", list.length ? "busy" : past ? "past" : "empty", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
-    cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}" aria-label="${esc(longDate(date))}${spoken ? `, ${esc(spoken)}` : ", κενή"}"><b>${day}</b>${glanceTimes(list)}</button>`;
+    const cls = ["day", past ? "past" : "future", list.length ? "busy" : "", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
+    const dot = !past && list.length ? `<i class="dot" aria-hidden="true"></i>` : "";
+    cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}" aria-label="${esc(longDate(date))}${spoken ? `, ${esc(spoken)}` : ", κενή"}"><b>${day}</b>${dot}</button>`;
   }
   const weekStartDate = mondayOf(picked);
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i));
