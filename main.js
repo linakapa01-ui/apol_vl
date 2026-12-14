@@ -848,6 +848,11 @@ function startApp() {
     applyTheme();
     render();
   }
+  if (state._addressCleanupToast) {
+    const n = state._addressCleanupToast;
+    delete state._addressCleanupToast;
+    toast(n === 1 ? "Τακτοποιήθηκε 1 πελάτης." : `Τακτοποιήθηκαν ${n} πελάτες.`);
+  }
   syncNow();
 }
 onAuthLost = (message) => showLogin(message);

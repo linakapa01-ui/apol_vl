@@ -155,37 +155,95 @@ function parseMapsUrl(raw) {
   return null;
 }
 function areaOf(address) {
-  const parts = String(address).split(",").map((p) => p.trim()).filter(Boolean);
-  return parts.length >= 2 ? parts[parts.length - 2] : parts[0] || "";
+  const parts = String(address || "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return "";
+  const last = parts[parts.length - 1];
+  if (/^\d{3}\s?\d{2}$/.test(last) && parts.length >= 2) return parts[parts.length - 2];
+  if (parts.length >= 2 && !/\d/.test(last)) return last;
+  if (parts.length >= 2) return parts[parts.length - 2];
+  return parts[0];
 }
 
+const ADDR_TIDY_VERSION = 2;
+const ADDR_NOTE_RE = /^Από διεύθυνση:\s*(.+)$/m;
+const ADDR_MONEY_RE = /(\d+(?:[.,]\d+)?)\s*(?:€|ευρώ|ευρω|euro)/gi;
+const ADDR_FILLER_RE = /^(και\s+)?(μόνη της|μόνος του|μόνη|μόνος|μόνο)\s+/i;
+const ADDR_NOT_STREET_RE = /όροφ|μαγαζ|διαμερ|τζελ|κουνουπ|μυρμηγκ|κατσαρ|συνεργ|κοινόχρ|μοναχ|ολόκληρ|χρέωση|τιμή|ευρώ|ευρω/i;
+const ADDR_FLOOR_RE = /(\d+(?:[.,]\d+)?)\s*€\s*(?:\/\s*)?(?:ανά\s+)?όροφ[αοί]*|(\d+(?:[.,]\d+)?)\s*ανά\s+όροφ[αοί]*/i;
+const ADDR_CITY_NAMES = "Αθήνα|Πειραιάς|Περιστέρι|Πετρούπολη|Χαϊδάρι|Ίλιον|Ιλιον|Αιγάλεω|Νίκαια|Κορυδαλλός|Αγία Βαρβάρα|Άγιοι Ανάργυροι|Καματερό|Ζεφύρι|Μενίδι|Μεταμόρφωση|Ηράκλειο|Νέα Ιωνία|Φιλαδέλφεια|Γαλάτσι|Πατήσια|Κηφισιά|Μαρούσι|Χαλάνδρι|Αγία Παρασκευή|Παπάγου|Ζωγράφου|Βύρωνας|Υμηττός|Δάφνη|Υμηττος|Καλλιθέα|Νέο Φάληρο|Μοσχάτο|Ταύρος|Ρέντης|Κερατσίνι|Δραπετσώνα|Πέραμα";
+
+function normalizeAddressMoney(text) {
+  return String(text || "")
+    .replace(/\u00a0/g, " ")
+    .replace(/(\d+(?:[.,]\d+)?)\s*(?:ευρώ|ευρω|euro)/gi, "$1€")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function originalAddressBlob(person) {
+  const notes = String(person.notes || "");
+  const match = notes.match(ADDR_NOTE_RE);
+  if (match) return normalizeAddressMoney(match[1]);
+  return normalizeAddressMoney(person.address);
+}
+function looksLikeStreet(text) {
+  const value = String(text || "").trim();
+  if (!value || ADDR_NOT_STREET_RE.test(value)) return false;
+  if (/\d/.test(value) && /[Α-Ωα-ωA-Za-z]/.test(value)) return true;
+  return false;
+}
+function looksLikePlace(text) {
+  const value = String(text || "").trim();
+  if (!value || /\d/.test(value) || ADDR_NOT_STREET_RE.test(value)) return false;
+  return value.length > 2;
+}
+function splitAddressParts(text) {
+  const raw = normalizeAddressMoney(text);
+  if (!raw) return [];
+  if (raw.includes(",")) return raw.split(",").map((p) => p.trim()).filter(Boolean);
+  // Χωρίς κόμμα: «Οδός 12 Περιστέρι 20€»
+  const moneySplit = raw.replace(ADDR_MONEY_RE, "|$&|").split("|").map((p) => p.trim()).filter(Boolean);
+  const parts = moneySplit.length > 1 ? moneySplit : [raw];
+  return parts.flatMap((part) => {
+    if (/€/.test(part) || part.includes(",")) return [part];
+    const city = part.match(new RegExp(`^(.+?)\\s+(${ADDR_CITY_NAMES})$`, "i"));
+    if (city) return [city[1].trim(), city[2].trim()];
+    return [part];
+  }).map((p) => p.trim()).filter(Boolean);
+}
 // Σπάει τη διεύθυνση όταν μέσα της έχουν μπει τιμές ή σχόλια από την εισαγωγή.
-// Δεν αγγίζει όνομα ή τηλέφωνο. Το αρχικό κείμενο επιστρέφεται για τις σημειώσεις.
+// Δεν αγγίζει όνομα ή τηλέφωνο. Το αρχικό κείμενο μένει για τις σημειώσεις.
 function parseMixedAddress(raw) {
-  const text = String(raw || "").replace(/\s+/g, " ").trim();
+  const text = normalizeAddressMoney(raw);
   if (!text || !/€/.test(text)) return null;
-  const parts = text.split(",").map((p) => p.trim()).filter(Boolean);
-  if (parts.length < 2 && !/€/.test(parts[0] || "")) return null;
+  const parts = splitAddressParts(text);
+  if (!parts.length) return null;
   const costBits = [];
   const addressBits = [];
-  const filler = /^(και\s+)?(μόνη της|μόνος του|μόνη|μόνος|μόνο)\s+/i;
-  const notStreet = /όροφ|μαγαζ|διαμερ|τζελ|κουνουπ|μυρμηγκ|κατσαρ|συνεργ|κοινόχρ|μοναχη|ολόκληρ/i;
+  let floorPrice = "";
+  let apartments = "";
   parts.forEach((part) => {
     if (/^\d+(?:[.,]\d+)?\s*€$/.test(part)) {
       costBits.push(part.replace(/\s+/g, ""));
       return;
     }
+    const floor = part.match(ADDR_FLOOR_RE);
+    if (floor && !floorPrice) {
+      const amount = (floor[1] || floor[2] || "").replace(",", ".");
+      if (amount) floorPrice = `${amount}€`;
+    }
+    const apt = part.match(/(\d+)\s*(?:διαμερ|διαμ\b)/i);
+    if (apt && !apartments) apartments = apt[1];
     if (!/€/.test(part)) {
-      addressBits.push(part);
+      const clean = part.replace(ADDR_FILLER_RE, "").trim();
+      if (looksLikeStreet(clean) || looksLikePlace(clean) || /^\d{3}\s?\d{2}$/.test(clean)) addressBits.push(clean || part);
+      else if (clean && !ADDR_NOT_STREET_RE.test(clean)) addressBits.push(clean);
+      else if (clean) costBits.push(clean);
       return;
     }
-    const money = (part.match(/\d+(?:[.,]\d+)?\s*€/g) || []).map((s) => s.replace(/\s+/g, ""));
-    let rest = part.replace(/\d+(?:[.,]\d+)?\s*€/g, " ").replace(/\s+/g, " ").trim();
-    const candidate = rest.replace(filler, "").trim();
-    if (candidate && !notStreet.test(candidate) && /\d/.test(candidate) && /[Α-Ωα-ωA-Za-z]/.test(candidate)) {
-      addressBits.push(candidate);
-      rest = rest.replace(candidate, "").replace(/\s+/g, " ").trim();
-    } else if (candidate && !/\d/.test(candidate) && candidate.length > 2 && !notStreet.test(candidate)) {
+    const money = [...part.matchAll(ADDR_MONEY_RE)].map((m) => `${m[1].replace(",", ".")}€`);
+    let rest = part.replace(ADDR_MONEY_RE, " ").replace(/\s+/g, " ").trim();
+    const candidate = rest.replace(ADDR_FILLER_RE, "").trim();
+    if (looksLikeStreet(candidate) || looksLikePlace(candidate)) {
       addressBits.push(candidate);
       rest = rest.replace(candidate, "").replace(/\s+/g, " ").trim();
     }
@@ -194,22 +252,36 @@ function parseMixedAddress(raw) {
   });
   const address = addressBits.join(", ").trim();
   const cost = costBits.join(" · ").trim();
-  if (!address || address === text) return null;
-  return { address, cost, original: text };
+  if (!address) return null;
+  if (address === text && !cost && !floorPrice && !apartments) return null;
+  return { address, cost, floorPrice, apartments, original: text };
 }
-function tidyCustomerAddress(person) {
+function tidyCustomerAddress(person, opts = {}) {
   if (!person) return false;
-  const parsed = parseMixedAddress(person.address);
+  const source = opts.force ? originalAddressBlob(person) : normalizeAddressMoney(person.address);
+  const parsed = parseMixedAddress(source);
   if (!parsed) return false;
+  const before = JSON.stringify({
+    address: person.address || "",
+    cost: person.cost || "",
+    floorPrice: person.floorPrice || "",
+    apartments: person.apartments || "",
+    notes: person.notes || ""
+  });
   const noteLine = `Από διεύθυνση: ${parsed.original}`;
-  const notes = String(person.notes || "").trim();
-  if (!notes.includes(parsed.original)) person.notes = notes ? `${noteLine}\n${notes}` : noteLine;
-  if (!has(person.cost) && parsed.cost) person.cost = parsed.cost;
-  else if (has(parsed.cost) && has(person.cost) && !String(person.cost).includes("€") && /€/.test(parsed.cost)) {
-    person.notes = `${person.notes}\nΤιμές από διεύθυνση: ${parsed.cost}`.trim();
-  } else if (has(parsed.cost) && has(person.cost) && fold(person.cost) !== fold(parsed.cost) && !notes.includes(parsed.cost) && !String(person.notes || "").includes(parsed.cost)) {
-    person.notes = `${person.notes}\nΤιμές από διεύθυνση: ${parsed.cost}`.trim();
+  let notes = String(person.notes || "").trim();
+  const fromImport = ADDR_NOTE_RE.test(notes) || /€/.test(source);
+  if (ADDR_NOTE_RE.test(notes)) notes = notes.replace(ADDR_NOTE_RE, noteLine).trim();
+  else if (!notes.includes(parsed.original)) notes = notes ? `${noteLine}\n${notes}` : noteLine;
+  person.notes = notes;
+  if (parsed.cost) {
+    if (!has(person.cost) || (opts.force && fromImport)) person.cost = parsed.cost;
+    else if (fold(person.cost) !== fold(parsed.cost) && !String(person.notes).includes(parsed.cost)) {
+      person.notes = `${person.notes}\nΤιμές από διεύθυνση: ${parsed.cost}`.trim();
+    }
   }
+  if (parsed.floorPrice && (!has(person.floorPrice) || (opts.force && fromImport))) person.floorPrice = parsed.floorPrice;
+  if (parsed.apartments && (!has(person.apartments) || (opts.force && fromImport))) person.apartments = parsed.apartments;
   if (person.address !== parsed.address) {
     person.address = parsed.address;
     if (!has(person.mapsUrl)) {
@@ -217,11 +289,23 @@ function tidyCustomerAddress(person) {
       person.lng = "";
     }
   }
-  return true;
+  const after = JSON.stringify({
+    address: person.address || "",
+    cost: person.cost || "",
+    floorPrice: person.floorPrice || "",
+    apartments: person.apartments || "",
+    notes: person.notes || ""
+  });
+  return before !== after;
 }
 function tidyAllCustomerAddresses(data) {
+  data.settings ||= {};
+  const force = Number(data.settings.addrTidyV || 0) < ADDR_TIDY_VERSION;
   let count = 0;
-  (data.customers || []).forEach((person) => { if (tidyCustomerAddress(person)) count += 1; });
+  (data.customers || []).forEach((person) => {
+    if (tidyCustomerAddress(person, { force })) count += 1;
+  });
+  data.settings.addrTidyV = ADDR_TIDY_VERSION;
   return count;
 }
 

@@ -446,6 +446,7 @@ initKnown();
 stamp();
 persist();
 if (state._addressCleanup) {
+  state._addressCleanupToast = state._addressCleanup;
   delete state._addressCleanup;
   setDirty(true);
 }
