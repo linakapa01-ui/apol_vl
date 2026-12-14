@@ -239,7 +239,7 @@ a.meta, .kvs dd a { color: var(--accent); text-decoration: none; }
 .week-title span { font-size: 12px; color: var(--muted); }
 .week-list { display: grid; gap: 10px; }
 .day-acc { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, var(--card), var(--card-2)); overflow: hidden; }
-.day-acc.today { border-color: var(--accent); background: linear-gradient(rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.16)), linear-gradient(180deg, var(--card), var(--card-2)); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45); }
+.day-acc.today, .day-acc.picked-day { border-color: var(--accent); background: linear-gradient(rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.16)), linear-gradient(180deg, var(--card), var(--card-2)); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45); }
 .day-acc summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
 .day-acc summary::-webkit-details-marker { display: none; }
 .day-acc summary::after { content: "⌄"; color: var(--muted); margin-left: 4px; transition: transform .2s; }

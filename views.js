@@ -322,10 +322,10 @@ function calDayCard(date, open) {
   const past = date < today;
   const isToday = date === today;
   const hint = count ? `${count} ${count === 1 ? "ραντεβού" : "ραντεβού"}` : past ? "" : "Κενή";
-  return `<details class="day-acc${isToday ? " today" : ""}${past ? " past" : ""}"${open ? " open" : ""}>
+  return `<details class="day-acc${isToday ? " today" : ""}${past ? " past" : ""}${open ? " picked-day" : ""}"${open ? " open" : ""}>
     <summary><span class="day-name">${isToday ? '<em class="today-pill">Σήμερα</em>' : ""}<b>${weekdayName(date)}</b><i>${esc(shortDate(date))}</i></span>
       <span class="day-meta">${hint ? `<span class="${count ? "count-pill" : "muted-tag"}">${hint}</span>` : ""}</span></summary>
-    <div class="day-body">${list.map(weekRow).join("")}${slotStack(date)}</div>
+    <div class="day-body">${list.length ? list.map(weekRow).join("") : '<p class="empty small">Κανένα ραντεβού.</p>'}${slotStack(date)}</div>
   </details>`;
 }
 function glanceTimes(list) {
@@ -356,9 +356,14 @@ function renderCalendar() {
     const cls = ["day", list.length ? "busy" : past ? "past" : "empty", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
     cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}" aria-label="${esc(longDate(date))}${spoken ? `, ${esc(spoken)}` : ", κενή"}"><b>${day}</b>${glanceTimes(list)}</button>`;
   }
-  const weekStartDate = mondayOf(today);
+  const weekStartDate = mondayOf(picked);
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i));
-  const outside = weekDates.includes(picked) ? "" : calDayCard(picked, true);
+  const thisWeek = weekStartDate === mondayOf(today);
+  const first = parseISO(weekDates[0]);
+  const last = parseISO(weekDates[6]);
+  const range = first.getMonth() === last.getMonth()
+    ? `${first.getDate()}–${last.getDate()} ${MONTHS_GEN[last.getMonth()]}`
+    : `${first.getDate()} ${MONTHS_SHORT[first.getMonth()]} – ${last.getDate()} ${MONTHS_SHORT[last.getMonth()]}`;
   const weekCards = weekDates.map((date) => calDayCard(date, date === picked)).join("");
   viewEl.innerHTML = `<div class="cal-wrap"><div class="panel cal-panel">
       <div class="month-switch">
@@ -370,9 +375,10 @@ function renderCalendar() {
       <div class="cal-grid">${cells}</div>
       <p class="cal-legend"><span class="lg empty">Κενή</span><span class="lg busy">Με ραντεβού</span></p>
     </div>
-    ${outside ? `<h2 class="section-label">${esc(longDate(picked))}</h2>${outside}` : ""}
-    <h2 class="section-label">Αυτή την εβδομάδα</h2>
-    <div class="week-list">${weekCards}</div></div>`;
+    <div class="cal-days">
+      <h2 class="section-label">${thisWeek ? "Αυτή την εβδομάδα" : esc(range)}</h2>
+      <div class="week-list">${weekCards}</div>
+    </div></div>`;
 }
 
 function customerFilterChips() {
