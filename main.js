@@ -44,6 +44,14 @@ const WRITE_ACTIONS = new Set([
 ]);
 
 document.body.addEventListener("click", (event) => {
+  const daySummary = event.target.closest(".day-acc > summary");
+  if (daySummary) {
+    event.preventDefault();
+    const details = daySummary.parentElement;
+    details.open = !details.open;
+    if (details.open) details.scrollIntoView({ block: "nearest" });
+    return;
+  }
   if (!event.target.closest("#cust-picker")) closePicker();
   if (event.target.closest("a")) return;
   const target = event.target.closest("[data-view], [data-action]");
