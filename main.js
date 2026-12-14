@@ -225,24 +225,57 @@ document.body.addEventListener("change", (event) => {
   }
 });
 
+// Το λογότυπο φαίνεται μέχρι 150px. Κρατάμε το πολύ 320px και μικρό αρχείο,
+// ώστε να ανοίγει αμέσως και να μη βαραίνει τον συγχρονισμό.
 function readLogo(file) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, 420 / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      let data = canvas.toDataURL("image/png");
-      if (data.length > 350000) data = canvas.toDataURL("image/jpeg", 0.85);
       URL.revokeObjectURL(url);
-      resolve(data);
+      resolve(optimiseLogo(img));
     };
     img.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
     img.src = url;
   });
+}
+function logoCanvas(source, maxEdge) {
+  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext("2d", { alpha: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+function logoHasAlpha(canvas) {
+  const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < data.length; i += 64) {
+    if (data[i] < 250) return true;
+  }
+  return false;
+}
+function optimiseLogo(img) {
+  const maxBytes = 70000;
+  let edge = 320;
+  let canvas = logoCanvas(img, edge);
+  if (!logoHasAlpha(canvas)) {
+    let data = "";
+    for (const quality of [0.82, 0.72, 0.6]) {
+      data = canvas.toDataURL("image/jpeg", quality);
+      if (data.length <= maxBytes * 1.4) return data;
+    }
+    return data;
+  }
+  let data = canvas.toDataURL("image/png");
+  while (data.length > maxBytes * 1.4 && edge > 128) {
+    edge = Math.round(edge * 0.75);
+    canvas = logoCanvas(img, edge);
+    data = canvas.toDataURL("image/png");
+  }
+  return data;
 }
 
 document.body.addEventListener("focusin", (event) => {
