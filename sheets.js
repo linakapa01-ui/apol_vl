@@ -190,6 +190,7 @@ let returnAppt = null;
 function customerForm(person, opts = {}) {
   const c = person || opts.prefill || {};
   const flags = person ? flagsOf(person) : { building: true, apartments: false, manholes: false };
+  const extraOpen = Boolean(person && (c.apartments || c.floorPrice || c.cost || c.lastDate || c.pest || c.notes));
   openSheet(`<h2>${person ? "Διόρθωση πελάτη" : "Νέος πελάτης"}</h2>
     <form class="form" id="customer-form" data-id="${esc(person ? person.id : "")}"${opts.returnToAppt ? ' data-return="1"' : ""}>
       ${field("Όνομα πελάτη", "name", c.name, "required")}
@@ -201,14 +202,23 @@ function customerForm(person, opts = {}) {
         ${checkField("manholes", "Ανοίγει φρεάτια", flags.manholes, "manhole")}
       </div>
       <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(customerCategories(c))}</div>
-      ${field("Πλήθος διαμερισμάτων", "apartments", c.apartments)}
-      ${field("Χρέωση ανά όροφο (€)", "floorPrice", c.floorPrice, 'inputmode="decimal" placeholder="π.χ. 15"')}
-      ${field("Κόστος συνολικό ή ανά όροφο", "cost", c.cost, 'placeholder="π.χ. 45€ + 15€ τζελ"')}
-      ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" required')}
-      ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
-      <label>Ημερομηνία τελευταίας απολύμανσης<input type="date" name="lastDate" value="${esc(c.lastDate || "")}"></label>
-      ${field("Είδος εντόμου / τρωκτικού", "pest", c.pest)}
-      <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
+      <div class="appt-grid">
+        ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" required')}
+        ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
+      </div>
+      <button class="more-toggle" type="button" data-action="toggle-more" data-box="cust-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
+      <div id="cust-extra"${extraOpen ? "" : " hidden"}>
+        <div class="appt-grid">
+          ${field("Πλήθος διαμερισμάτων", "apartments", c.apartments)}
+          ${field("Χρέωση ανά όροφο (€)", "floorPrice", c.floorPrice, 'inputmode="decimal" placeholder="π.χ. 15"')}
+        </div>
+        <div class="appt-grid">
+          ${field("Κόστος", "cost", c.cost, 'placeholder="π.χ. 45€ + 15€ τζελ"')}
+          <label>Τελευταία απολύμανση<input type="date" name="lastDate" value="${esc(c.lastDate || "")}"></label>
+        </div>
+        ${field("Είδος εντόμου / τρωκτικού", "pest", c.pest)}
+        <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
+      </div>
       <button class="solid big" type="submit">Αποθήκευση</button>
     </form>
     ${person ? `<div class="danger-zone"><button class="ghost danger" type="button" data-action="delete-customer" data-id="${esc(c.id)}">${icon("trash")}Διαγραφή πελάτη</button></div>` : ""}`);
@@ -308,7 +318,7 @@ function apptForm(appt, opts = {}) {
         <label class="bare"><span class="sr">Κατηγορία</span><select name="service" aria-label="Κατηγορία">${services.map((s) => `<option ${a.service === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
         ${durationField(a.duration)}
       </div>
-      <button class="more-toggle" type="button" data-action="appt-more" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
+      <button class="more-toggle" type="button" data-action="toggle-more" data-box="appt-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
       <div id="appt-extra"${extraOpen ? "" : " hidden"}>
         ${apptLocation(person)}
         <div class="appt-grid">

@@ -107,8 +107,8 @@ document.body.addEventListener("click", (event) => {
     case "imp-confirm": importConfirm(); break;
     case "edit-customer": customerForm(customer(id)); break;
     case "save-contact": saveToContacts(customer(id)); break;
-    case "appt-more": {
-      const box = document.getElementById("appt-extra");
+    case "toggle-more": {
+      const box = document.getElementById(target.dataset.box || "");
       if (!box) break;
       box.hidden = !box.hidden;
       target.setAttribute("aria-expanded", box.hidden ? "false" : "true");
