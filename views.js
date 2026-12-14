@@ -24,11 +24,10 @@ const NAV = [
 
 function buildNav() {
   const nav = document.getElementById("nav");
-  nav.innerHTML = NAV.map((item) => `<button type="button" data-view="${item.id}"${item.secondary ? ' class="secondary"' : ""}>${icon(item.icon)}<span>${item.label}</span></button>`).join("")
-    + `<button type="button" class="more-btn" data-action="more" aria-label="Μενού">${icon("gear")}</button>`;
+  nav.innerHTML = NAV.map((item) => `<button type="button" data-view="${item.id}"${item.secondary ? ' class="secondary"' : ""}>${icon(item.icon)}<span>${item.label}</span></button>`).join("");
 }
 function moreSheet() {
-  openSheet(`<h2>Μενού</h2><div class="more-grid">${NAV.filter((n) => n.secondary).map((item) => `<button type="button" class="more-item" data-view="${item.id}">${icon(item.icon)}<span>${item.label}</span></button>`).join("")}</div>`);
+  openSheet(`<h2>Ρυθμίσεις</h2><div class="more-grid">${NAV.filter((n) => n.secondary).map((item) => `<button type="button" class="more-item" data-view="${item.id}">${icon(item.icon)}<span>${item.label}</span></button>`).join("")}</div>`);
 }
 
 function paintBadge() {
@@ -505,7 +504,7 @@ function render() {
   if (document.body.classList.contains("locked")) return;
   document.querySelectorAll("#nav button[data-view]").forEach((btn) => btn.classList.toggle("active", btn.dataset.view === view));
   const secondary = NAV.find((n) => n.id === view)?.secondary;
-  document.querySelector(".more-btn")?.classList.toggle("active", Boolean(secondary));
+  document.getElementById("more-btn")?.classList.toggle("active", Boolean(secondary));
   document.body.dataset.page = view;
   if (view === "home") renderHome();
   if (view === "week") renderWeek();

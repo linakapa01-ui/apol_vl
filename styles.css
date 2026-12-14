@@ -108,6 +108,7 @@ main { order: 1; padding: 10px 20px 8px; min-width: 0; }
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; position: relative; flex: none; color: var(--accent); }
 .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .icon-btn:hover { border-color: var(--line-strong); }
+.icon-btn.more-btn.active { color: var(--on-accent); background: var(--accent); border-color: transparent; }
 .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--c-red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 
 .sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); display: inline-block; flex: none; }
@@ -122,7 +123,7 @@ main { order: 1; padding: 10px 20px 8px; min-width: 0; }
   --nav-icon: #10180F;
   order: 3; position: fixed; z-index: 10;
   left: 10px; right: 10px; bottom: calc(24px + env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: repeat(6, 1fr); align-items: end;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
   padding: 10px 6px;
   background: #141A14; border: 1px solid #2A3629; border-radius: 40px;
 }
@@ -142,8 +143,6 @@ main { order: 1; padding: 10px 20px 8px; min-width: 0; }
 }
 .nav button.active .ico { color: var(--nav-icon); transform: translateY(-26px); }
 .nav .secondary { display: none; }
-.nav .more-btn { display: flex; }
-.nav .more-btn::after { content: ""; display: block; height: calc(11px * 1.15); }
 html[data-theme="light"] .nav { background: #fff; border-color: rgba(47, 94, 54, 0.16); --nav-ring: var(--bg); --nav-active: #2F5E36; --nav-icon: #fff; }
 html[data-theme="light"] .nav button,
 html[data-theme="light"] .nav button span { color: #5A6658; }
@@ -556,7 +555,7 @@ label.recip.nophone { opacity: 0.5; cursor: not-allowed; }
   .nav button.active .ico { color: inherit; transform: none; width: 22px; height: 22px; }
   .nav button.active span { color: inherit; font-weight: 700; }
   .nav .secondary { display: flex; }
-  .nav .more-btn { display: none; }
+  #more-btn { display: none; }
   .credit { margin: auto 0 0; padding-top: 12px; }
   main { padding: 22px 26px 40px; }
   .stack { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
