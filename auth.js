@@ -2,6 +2,8 @@
 // Δεν χρειάζεται εξωτερική βιβλιοθήκη.
 
 const AUTH_KEY = "nv-vlachos-auth";
+const AUTH_COOKIE = "nv-vlachos-auth";
+const AUTH_MAX_AGE = 60 * 60 * 24 * 400;
 const auth = { session: readSession(), refreshing: null };
 let onAuthLost = () => {};
 
@@ -9,20 +11,56 @@ function authBase() {
   return String((window.APP_CONFIG || {}).supabaseUrl || "").replace(/\/$/, "");
 }
 
-function readSession() {
+function authCookiePath() {
+  return location.pathname.replace(/[^/]*$/, "") || "/";
+}
+function validSession(session) {
+  return session && session.access_token && session.refresh_token ? session : null;
+}
+function readAuthCookie() {
   try {
-    const session = JSON.parse(localStorage.getItem(AUTH_KEY));
-    return session && session.access_token && session.refresh_token ? session : null;
+    const prefix = `${AUTH_COOKIE}=`;
+    const found = document.cookie.split(/; */).find((part) => part.startsWith(prefix));
+    if (!found) return null;
+    return validSession(JSON.parse(decodeURIComponent(found.slice(prefix.length))));
   } catch {
     return null;
   }
 }
+function writeAuthCookie(session) {
+  try {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    const path = authCookiePath();
+    if (!session) {
+      document.cookie = `${AUTH_COOKIE}=; Max-Age=0; Path=${path}; SameSite=Lax${secure}`;
+      return;
+    }
+    const value = encodeURIComponent(JSON.stringify(session));
+    if (value.length > 3800) return;
+    document.cookie = `${AUTH_COOKIE}=${value}; Max-Age=${AUTH_MAX_AGE}; Path=${path}; SameSite=Lax${secure}`;
+  } catch { /* cookies blocked */ }
+}
+function newerSession(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return (b.expires_at || 0) >= (a.expires_at || 0) ? b : a;
+}
+function readSession() {
+  let stored = null;
+  try { stored = validSession(JSON.parse(localStorage.getItem(AUTH_KEY))); } catch { stored = null; }
+  const session = newerSession(stored, readAuthCookie());
+  if (session && session !== stored) {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(session)); } catch { /* quota full: the cookie is enough */ }
+  }
+  return session;
+}
 function writeSession(session) {
   auth.session = session;
+  writeAuthCookie(session);
   try {
     if (session) localStorage.setItem(AUTH_KEY, JSON.stringify(session));
     else localStorage.removeItem(AUTH_KEY);
-  } catch { /* storage blocked */ }
+  } catch { /* quota full: the cookie still keeps the login */ }
 }
 function signedIn() {
   auth.session = readSession();
@@ -112,6 +150,12 @@ function refreshSession() {
       writeSession(sessionFrom(json));
     } catch (error) {
       const rejected = !error.network && error.status >= 400 && error.status < 500 && error.status !== 429;
+      const latest = readSession();
+      // Άλλο άνοιγμα πρόλαβε και ανανέωσε τη συνεδρία: κρατάμε αυτή, δεν ζητάμε ξανά κωδικό.
+      if (rejected && latest && latest.refresh_token !== current.refresh_token) {
+        auth.session = latest;
+        return;
+      }
       if (rejected) endSession("Η συνεδρία έληξε. Συνδέσου ξανά.");
       throw error;
     } finally {
