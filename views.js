@@ -303,6 +303,31 @@ function renderSchedule() {
     <div class="stack">${history.map((a) => cardHTML(a, { date: true })).join("") || emptyBox("Οι ακυρωμένες και οι ολοκληρωμένες επισκέψεις φαίνονται εδώ.")}</div>`;
 }
 
+function slotStack(date) {
+  const ranges = freeRanges(date);
+  if (ranges.length) {
+    return `<div class="free-stack">${ranges.map(([a, b]) => `<button type="button" class="free-slot" data-action="new-appt-day" data-date="${date}" data-time="${clock(a)}"><span>${clock(a)}–${clock(b)}</span><em>Κενό</em></button>`).join("")}</div>`;
+  }
+  if (date < todayISO()) return "";
+  const [, end] = workWindow();
+  const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
+  const over = date === todayISO() && nowMins > end - 30;
+  const label = dayAgenda(date).length ? "Γεμάτη μέρα" : over ? "Τελείωσε το ωράριο" : "Κενή μέρα";
+  return `<p class="empty small">${label}</p>`;
+}
+function calDayCard(date, open) {
+  const today = todayISO();
+  const list = state.appointments.filter((a) => a.date === date && a.status !== "postponed" && customer(a.customerId)).sort((a, b) => a.time.localeCompare(b.time));
+  const count = apptsOn(date).length;
+  const past = date < today;
+  const isToday = date === today;
+  const hint = count ? `${count} ${count === 1 ? "ραντεβού" : "ραντεβού"}` : past ? "" : "Κενή";
+  return `<details class="day-acc${isToday ? " today" : ""}${past ? " past" : ""}"${open ? " open" : ""}>
+    <summary><span class="day-name">${isToday ? '<em class="today-pill">Σήμερα</em>' : ""}<b>${weekdayName(date)}</b><i>${esc(shortDate(date))}</i></span>
+      <span class="day-meta">${hint ? `<span class="${count ? "count-pill" : "muted-tag"}">${hint}</span>` : ""}</span></summary>
+    <div class="day-body">${list.map(weekRow).join("")}${slotStack(date)}</div>
+  </details>`;
+}
 function renderCalendar() {
   const year = cal.getFullYear();
   const month = cal.getMonth();
@@ -314,10 +339,14 @@ function renderCalendar() {
   for (let day = 1; day <= days; day++) {
     const date = iso(new Date(year, month, day));
     const count = apptsOn(date).length;
-    const cls = ["day", count ? "on" : "", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
+    const past = date < today;
+    const cls = ["day", count ? "busy" : past ? "past" : "empty", date === today ? "today" : "", date === picked ? "picked" : ""].filter(Boolean).join(" ");
     cells += `<button class="${cls}" type="button" data-action="pick-day" data-date="${date}">${day}${count ? `<i>${count}</i>` : ""}</button>`;
   }
-  const pickedList = state.appointments.filter((a) => a.date === picked && a.status !== "postponed").sort((a, b) => a.time.localeCompare(b.time));
+  const weekStartDate = mondayOf(today);
+  const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i));
+  const outside = weekDates.includes(picked) ? "" : calDayCard(picked, true);
+  const weekCards = weekDates.map((date) => calDayCard(date, date === picked)).join("");
   viewEl.innerHTML = `<div class="cal-wrap"><div class="panel cal-panel">
       <div class="month-switch">
         <button class="icon-btn" type="button" data-action="prev-month" aria-label="Προηγούμενος μήνας">${icon("chevL")}</button>
@@ -326,9 +355,11 @@ function renderCalendar() {
       </div>
       <div class="cal-head">${WEEK.map((d) => `<span>${d}</span>`).join("")}</div>
       <div class="cal-grid">${cells}</div>
+      <p class="cal-legend"><span class="lg empty">Κενή</span><span class="lg busy">Με ραντεβού</span></p>
     </div>
-    <div class="cal-day"><div class="row"><h2 class="section-label">${esc(longDate(picked))}</h2>${picked >= todayISO() ? `<button class="solid small" type="button" data-action="new-appt-day" data-date="${picked}">${icon("plus")}Νέο</button>` : ""}</div>
-    <div class="stack">${pickedList.map((a) => cardHTML(a)).join("") || emptyBox("Καμία επίσκεψη αυτή την ημέρα.")}</div></div></div>`;
+    ${outside ? `<h2 class="section-label">${esc(longDate(picked))}</h2>${outside}` : ""}
+    <h2 class="section-label">Αυτή την εβδομάδα</h2>
+    <div class="week-list">${weekCards}</div></div>`;
 }
 
 function customerFilterChips() {

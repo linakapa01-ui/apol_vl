@@ -267,9 +267,19 @@ a.meta, .kvs dd a { color: var(--accent); text-decoration: none; }
 .cal-head { margin-bottom: 8px; }
 .cal-head span { text-align: center; color: var(--faint); font-size: 11px; letter-spacing: 0.04em; }
 .day { aspect-ratio: 1; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); position: relative; font-size: 14px; font-weight: 600; padding-bottom: 6px; }
-.day.on { border-color: var(--line); background: var(--card); }
-.day.today { box-shadow: inset 0 0 0 1px var(--c-blue); }
-.day.picked { background: var(--accent-deep); color: var(--on-accent); }
+.day.empty { border-color: rgba(var(--c-green-rgb), 0.55); background: rgba(var(--c-green-rgb), 0.14); }
+.day.busy { border-color: rgba(var(--c-orange-rgb), 0.7); background: rgba(var(--c-orange-rgb), 0.2); }
+.day.past { opacity: 0.38; }
+.day.today { box-shadow: inset 0 0 0 2px var(--c-blue); }
+.day.picked { background: var(--accent-deep); color: var(--on-accent); border-color: transparent; }
+.cal-legend { display: flex; gap: 14px; margin: 12px 0 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+.cal-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend .lg::before { content: ""; width: 12px; height: 12px; border-radius: 4px; }
+.cal-legend .empty::before { background: rgba(var(--c-green-rgb), 0.45); }
+.cal-legend .busy::before { background: rgba(var(--c-orange-rgb), 0.7); }
+.free-stack { display: grid; gap: 8px; }
+.free-slot { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(var(--c-green-rgb), 0.55); background: rgba(var(--c-green-rgb), 0.12); color: var(--c-green); font-weight: 800; font-size: 15px; cursor: pointer; }
+.free-slot em { font-style: normal; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
 .day i { font-style: normal; font-size: 10px; font-weight: 800; color: var(--c-teal); position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); }
 .day.picked i { color: currentColor; }
 .month-switch { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }

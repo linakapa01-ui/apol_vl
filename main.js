@@ -89,7 +89,7 @@ document.body.addEventListener("click", (event) => {
     case "outcome": outcomeSheet(id, "paid"); break;
     case "outcome-no": outcomeSheet(id, "cancel"); break;
     case "outcome-tab": outcomeSheet(id, value); break;
-    case "pick-day": picked = target.dataset.date; render(); break;
+    case "pick-day": picked = target.dataset.date; render(); document.querySelector(".day-acc[open]")?.scrollIntoView({ block: "nearest" }); break;
     case "prev-month": cal = new Date(cal.getFullYear(), cal.getMonth() - 1, 1); render(); break;
     case "next-month": cal = new Date(cal.getFullYear(), cal.getMonth() + 1, 1); render(); break;
     case "week-prev": weekStart = addDays(weekStart, -7); render(); break;
