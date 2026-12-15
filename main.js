@@ -839,6 +839,7 @@ function startApp() {
     buildNav();
     applyTheme();
     render();
+    bootAppHistory();
     dailyReminder();
     remindUpcoming();
     checkOutcomes();

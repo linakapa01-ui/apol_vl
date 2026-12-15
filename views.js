@@ -67,14 +67,55 @@ function applyTheme() {
     : '<path d="M16 13.2A6.2 6.2 0 0 1 10.8 8 6.4 6.4 0 1 0 16 13.2Z"/>';
 }
 
+let historyBusy = false;
+function historyState(extra = {}) {
+  return { nv: 1, view, sheet: !sheetEl.hidden, ...extra };
+}
+function pushAppHistory() {
+  if (historyBusy) return;
+  history.pushState(historyState(), "");
+}
+function replaceAppHistory() {
+  if (historyBusy) return;
+  history.replaceState(historyState(), "");
+}
+function bootAppHistory() {
+  if (!history.state || !history.state.nv) replaceAppHistory();
+}
+function handleAppBack() {
+  if (!sheetEl.hidden) {
+    closeSheet(true);
+    replaceAppHistory();
+    return true;
+  }
+  if (view !== "home") {
+    view = "home";
+    render();
+    window.scrollTo({ top: 0 });
+    replaceAppHistory();
+    return true;
+  }
+  return false;
+}
+window.addEventListener("popstate", () => {
+  if (historyBusy) return;
+  historyBusy = true;
+  const stayed = handleAppBack();
+  if (stayed) pushAppHistory();
+  historyBusy = false;
+});
+
 function openSheet(html, cls = "") {
+  const wasOpen = !sheetEl.hidden;
   sheetBody.className = `sheet-card ${cls}`.trim();
   sheetBody.innerHTML = `<div class="sheet-top"><button class="sheet-close" type="button" data-action="close" aria-label="Κλείσιμο">${icon("x")}</button></div>${html}`;
   sheetEl.hidden = false;
   sheetBody.scrollTop = 0;
   document.body.classList.add("sheet-open");
+  if (!wasOpen) pushAppHistory();
 }
-function closeSheet() {
+function closeSheet(fromHistory = false) {
+  const wasOpen = !sheetEl.hidden;
   sheetEl.hidden = true;
   sheetBody.innerHTML = "";
   document.body.classList.remove("sheet-open");
@@ -82,6 +123,7 @@ function closeSheet() {
     renderLater = false;
     render();
   }
+  if (wasOpen && !fromHistory) replaceAppHistory();
 }
 
 function cardHTML(appt, opts = {}) {
@@ -526,8 +568,12 @@ function paintRole() {
   if (tag) tag.hidden = !viewer;
 }
 function go(next) {
+  const same = next === view;
+  const hadSheet = !sheetEl.hidden;
   view = next;
-  closeSheet();
+  closeSheet(true);
   render();
   window.scrollTo({ top: 0 });
+  if (!same || hadSheet) pushAppHistory();
+  else replaceAppHistory();
 }
