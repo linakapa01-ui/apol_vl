@@ -427,10 +427,14 @@ select { padding-right: 34px; text-overflow: ellipsis; background-image: linear-
 .map-status.bad { color: var(--danger); }
 .banner { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(var(--c-teal-rgb), 0.14); border: 1px solid rgba(var(--c-teal-rgb), 0.45); color: var(--c-teal); font-size: 13px; font-weight: 600; margin: 4px 0 12px; }
 .move-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.notice { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 3px; }
+.notice { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.notice-main { display: grid; gap: 3px; min-width: 0; }
 .notice small { color: var(--faint); font-size: 11px; }
-.notice.read { opacity: 0.62; }
-.notice.click { cursor: pointer; }
+.notice.read .notice-main { opacity: 0.62; }
+.notice-main.click { cursor: pointer; }
+.notice-x { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--faint); display: grid; place-items: center; cursor: pointer; }
+.notice-x:hover { color: var(--c-red); border-color: rgba(var(--c-red-rgb), 0.5); }
+.notes-top { margin: 0 0 6px; }
 .more-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
 .more-item { display: grid; justify-items: center; gap: 8px; padding: 18px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; }
 .more-item .ico { width: 26px; height: 26px; color: var(--accent); }

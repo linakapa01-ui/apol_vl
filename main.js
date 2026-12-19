@@ -175,6 +175,21 @@ document.body.addEventListener("click", (event) => {
     case "go-dashboard": go("dashboard"); break;
     case "toggle-theme": document.getElementById("theme").click(); break;
     case "read-all": state.notifications.forEach((n) => { n.read = true; }); persist(); notesSheet(); break;
+    case "note-delete":
+      state.notifications = state.notifications.filter((n) => n.id !== id);
+      persist();
+      paintBadge();
+      notesSheet();
+      break;
+    case "notes-clear":
+      if (confirm("Να σβηστούν όλες οι ειδοποιήσεις;")) {
+        state.notifications = [];
+        persist();
+        paintBadge();
+        notesSheet();
+        toast("Οι ειδοποιήσεις σβήστηκαν.");
+      }
+      break;
     case "enable-push": enablePush(); break;
     case "restore-appt": restoreAppt(id); closeSheet(); render(); toast("Το ραντεβού επανήλθε στο πρόγραμμα."); break;
     case "phone-remind": {

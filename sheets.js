@@ -459,8 +459,11 @@ function applyCustomerDefaults(person) {
 function notesSheet() {
   const items = state.notifications;
   openSheet(`<h2>Ειδοποιήσεις</h2>
-    ${items.map((n) => `<article class="notice ${n.read ? "read" : ""}${n.apptId ? " click" : ""}"${n.apptId ? ` data-action="appt" data-id="${esc(n.apptId)}"` : ""}><strong>${esc(n.title)}</strong><span class="sub">${esc(n.body)}</span><small>${esc(new Date(n.at).toLocaleString("el-GR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small></article>`).join("") || '<p class="empty">Δεν υπάρχουν ειδοποιήσεις.</p>'}
-    ${items.length ? '<div class="actions"><button class="ghost" type="button" data-action="read-all">Σήμανση ως διαβασμένες</button></div>' : ""}`);
+    ${items.length ? `<div class="actions notes-top"><button class="ghost danger" type="button" data-action="notes-clear">${icon("trash")}Εκκαθάριση όλων</button></div>` : ""}
+    <div id="notes-list">${items.map((n) => `<article class="notice ${n.read ? "read" : ""}">
+      <div class="notice-main${n.apptId ? " click" : ""}"${n.apptId ? ` data-action="appt" data-id="${esc(n.apptId)}"` : ""}><strong>${esc(n.title)}</strong><span class="sub">${esc(n.body)}</span><small>${esc(new Date(n.at).toLocaleString("el-GR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small></div>
+      <button class="notice-x" type="button" data-action="note-delete" data-id="${esc(n.id)}" aria-label="Διαγραφή ειδοποίησης">${icon("trash")}</button>
+    </article>`).join("") || '<p class="empty">Δεν υπάρχουν ειδοποιήσεις.</p>'}</div>`);
   state.notifications.forEach((n) => { n.read = true; });
   persist();
   paintBadge();
