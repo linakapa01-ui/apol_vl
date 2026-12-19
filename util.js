@@ -178,7 +178,7 @@ function areaOf(address) {
   return parts[0];
 }
 
-const ADDR_TIDY_VERSION = 2;
+const ADDR_TIDY_VERSION = 3;
 const ADDR_NOTE_RE = /^Από διεύθυνση:\s*(.+)$/m;
 const ADDR_MONEY_RE = /(\d+(?:[.,]\d+)?)\s*(?:€|ευρώ|ευρω|euro)/gi;
 const ADDR_FILLER_RE = /^(και\s+)?(μόνη της|μόνος του|μόνη|μόνος|μόνο)\s+/i;
@@ -270,16 +270,85 @@ function parseMixedAddress(raw) {
   if (address === text && !cost && !floorPrice && !apartments) return null;
   return { address, cost, floorPrice, apartments, original: text };
 }
+// Συντομογραφίες που έβαζε ο χρήστης μέσα στη διεύθυνση: τιμές, όροφος, τζελ, ΔΔ.
+const JOB_RE = /όροφ|οροφ|κατσ|τζελ|μυρμηγ|μυρμήγκ|έκαστ|εκαστ|πολυκατοικ|διαμερ|(?:^|[^Α-Ωα-ωA-Za-z])δδ(?:$|[^Α-Ωα-ωA-Za-z])|\d+\s*εκ(?![Α-Ωα-ωA-Za-z])/i;
+function jobCategory(categories, want, create) {
+  const list = categories || [];
+  const hit = list.find((c) => fold(c) === fold(want) || fold(c).includes(fold(want)) || fold(want).includes(fold(c)) && fold(c).length > 3);
+  if (hit) return hit;
+  if (create && !list.some((c) => fold(c) === fold(create))) list.push(create);
+  return create || want;
+}
+function parseJobAddress(raw, categories) {
+  const text = normalizeAddressMoney(raw);
+  if (!text || !JOB_RE.test(text)) return null;
+  const parts = text.split(",").map((p) => p.trim()).filter(Boolean);
+  const addressBits = [];
+  const jobBits = [];
+  parts.forEach((part) => {
+    if (!jobBits.length && !JOB_RE.test(part)) addressBits.push(part);
+    else jobBits.push(part);
+  });
+  if (!addressBits.length || !jobBits.length) return null;
+  if (!looksLikeStreet(addressBits[0]) && !/\d/.test(addressBits[0])) return null;
+  const job = jobBits.join(", ");
+  const lines = [];
+  const cats = [];
+  const floor = job.match(/(\d+)\s*(?:ος|ης|ου|ο|η)?\s*[όο]ροφ/i);
+  if (floor) lines.push(`${floor[1]}ος όροφος`);
+  const who = job.match(/\(([^)]+)\)/);
+  if (who) lines.push(who[1].trim());
+  const gelAnt = job.match(/(\d+)\s*€?\s*τζελ\s*μ/i);
+  if (gelAnt) {
+    lines.push(`${gelAnt[1]}€ τζελ μυρμήγκι${/έκαστ|εκαστ/i.test(job) ? " έκαστος" : ""}`);
+    cats.push(jobCategory(categories, "Μυρμήγκια", "Μυρμήγκια"));
+  } else if (/τζελ\s*μ/i.test(job)) {
+    lines.push("τζελ μυρμήγκι");
+    cats.push(jobCategory(categories, "Μυρμήγκια", "Μυρμήγκια"));
+  }
+  const roach = job.match(/(\d+)\s*€?\s*κατσ/i);
+  if (roach) {
+    lines.push(`${roach[1]}€ κατσαρίδα`);
+    cats.push(jobCategory(categories, "Κατσαρίδ", "Κατσαρίδες"));
+  } else if (/κατσ/i.test(job)) {
+    lines.push("κατσαρίδα");
+    cats.push(jobCategory(categories, "Κατσαρίδ", "Κατσαρίδες"));
+  }
+  if (/τζελ\s*κ/i.test(job)) {
+    lines.push("τζελ κατσαρίδας");
+    cats.push(jobCategory(categories, "Κατσαρίδ", "Κατσαρίδες"));
+  }
+  const each = job.match(/(\d+)\s*εκ(?![Α-Ωα-ωA-Za-z])/i);
+  if (each) lines.push(`${each[1]}€ έκαστος ανά διαμέρισμα`);
+  if (/(?:^|[^Α-Ωα-ωA-Za-z])δδ(?:$|[^Α-Ωα-ωA-Za-z])/i.test(job)) lines.push("ΔΔ: δωρεάν ο διαχειριστής");
+  const bare = job.match(/(?:,|\s)\s*(\d+)\s*$/);
+  if (bare && !lines.some((line) => line.startsWith(`${bare[1]}€`))) lines.push(`${bare[1]}€`);
+  if (/μυρμηγ|μυρμήγκ/i.test(job) && !cats.some((c) => fold(c).includes("μυρμηγ"))) cats.push(jobCategory(categories, "Μυρμήγκια", "Μυρμήγκια"));
+  if (/κουνουπ/i.test(job)) cats.push(jobCategory(categories, "Κουνούπια", "Κουνούπια"));
+  if (/ποντικ|μυοκτ|τρωκτ/i.test(job)) cats.push(jobCategory(categories, "Μυοκτονία", "Μυοκτονία"));
+  return {
+    address: addressBits.join(", "),
+    cost: lines.join(" · "),
+    categories: [...new Set(cats)],
+    building: /πολυκατοικ|[όο]ροφ/i.test(job),
+    apartments: /διαμερ|έκαστ|εκαστ/i.test(job),
+    original: text
+  };
+}
 function tidyCustomerAddress(person, opts = {}) {
   if (!person) return false;
   const source = opts.force ? originalAddressBlob(person) : normalizeAddressMoney(person.address);
-  const parsed = parseMixedAddress(source);
+  const job = parseJobAddress(source, opts.categories);
+  const parsed = job || parseMixedAddress(source);
   if (!parsed) return false;
   const before = JSON.stringify({
     address: person.address || "",
     cost: person.cost || "",
     floorPrice: person.floorPrice || "",
     apartments: person.apartments || "",
+    categories: person.categories || [],
+    building: Boolean(person.isBuilding),
+    apts: Boolean(person.hasApts),
     notes: person.notes || ""
   });
   const noteLine = `Από διεύθυνση: ${parsed.original}`;
@@ -296,6 +365,20 @@ function tidyCustomerAddress(person, opts = {}) {
   }
   if (parsed.floorPrice && (!has(person.floorPrice) || (opts.force && fromImport))) person.floorPrice = parsed.floorPrice;
   if (parsed.apartments && (!has(person.apartments) || (opts.force && fromImport))) person.apartments = parsed.apartments;
+  if (job) {
+    const have = new Set(person.categories || []);
+    job.categories.forEach((c) => have.add(c));
+    person.categories = [...have];
+    person.features = { ...(person.features || {}) };
+    if (job.building) {
+      person.isBuilding = true;
+      person.features.building = true;
+    }
+    if (job.apartments) {
+      person.hasApts = true;
+      person.features.apartments = true;
+    }
+  }
   if (person.address !== parsed.address) {
     person.address = parsed.address;
     if (!has(person.mapsUrl)) {
@@ -308,6 +391,9 @@ function tidyCustomerAddress(person, opts = {}) {
     cost: person.cost || "",
     floorPrice: person.floorPrice || "",
     apartments: person.apartments || "",
+    categories: person.categories || [],
+    building: Boolean(person.isBuilding),
+    apts: Boolean(person.hasApts),
     notes: person.notes || ""
   });
   return before !== after;
@@ -317,7 +403,7 @@ function tidyAllCustomerAddresses(data) {
   const force = Number(data.settings.addrTidyV || 0) < ADDR_TIDY_VERSION;
   let count = 0;
   (data.customers || []).forEach((person) => {
-    if (tidyCustomerAddress(person, { force })) count += 1;
+    if (tidyCustomerAddress(person, { force, categories: data.settings.categories })) count += 1;
   });
   data.settings.addrTidyV = ADDR_TIDY_VERSION;
   return count;
