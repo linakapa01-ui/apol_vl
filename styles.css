@@ -601,8 +601,8 @@ label.recip.nophone { opacity: 0.5; cursor: not-allowed; }
 .verdict-btn.yes:hover { background: var(--c-green); color: #06210e; }
 .verdict-btn.no:hover { background: var(--c-red); color: #2a0707; }
 
-.picker-add { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px; border: 0; border-top: 1px solid var(--line-strong); background: var(--card-2); color: var(--accent); font-weight: 800; font-size: 14px; text-align: left; cursor: pointer; }
-.picker-add:hover, .picker-add:focus-visible { background: var(--chip); outline: none; }
+.picker-add { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px 14px; border: 0; background: var(--accent-deep); color: var(--on-accent); font-weight: 800; font-size: 14px; text-align: left; cursor: pointer; box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.22); }
+.picker-add:hover, .picker-add:focus-visible, .picker-add:active { background: var(--accent-deep); filter: brightness(1.08); outline: none; }
 .picker-add span { overflow-wrap: anywhere; min-width: 0; }
 
 .msg-list { display: grid; gap: 10px; }
