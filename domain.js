@@ -265,16 +265,24 @@ function vapidBytes(base64) {
   const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 }
+let pushError = "";
 async function subscribeServerPush() {
-  if (!pushSupported() || Notification.permission !== "granted" || !syncConfigured() || !signedIn()) return false;
+  pushError = "";
+  if (!pushSupported()) { pushError = "Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις push."; return false; }
+  if (Notification.permission !== "granted") { pushError = "Δεν δόθηκε άδεια για ειδοποιήσεις."; return false; }
+  if (!syncConfigured() || !signedIn()) { pushError = "Πρέπει να είσαι συνδεδεμένος."; return false; }
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("service worker timeout")), 10000))
+    ]);
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidBytes(window.APP_CONFIG.vapidPublicKey) });
     await rpc("app_push_subscribe", { p_sub: sub.toJSON() });
     localStorage.setItem(PUSH_FLAG, sub.endpoint);
     return true;
-  } catch {
+  } catch (err) {
+    pushError = `Σφάλμα: ${err && err.message ? err.message : err}`;
     return false;
   }
 }
