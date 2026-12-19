@@ -223,13 +223,6 @@ document.body.addEventListener("click", (event) => {
       }
       break;
     }
-    case "cust-page": {
-      custPage = Number(value) || 1;
-      refreshCustomerList();
-      const top = document.getElementById("search");
-      if (top) top.scrollIntoView({ block: "start", behavior: "smooth" });
-      break;
-    }
     case "filter-cat": custFilter.cat = value; refreshCustomerList(); break;
     case "filter-rating": custFilter.rating = value; refreshCustomerList(); break;
     case "dash-range": dashRange = value; render(); break;
