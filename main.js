@@ -644,6 +644,8 @@ document.body.addEventListener("submit", (event) => {
     }
     save();
     afterSave(data.date);
+    remindUpcoming();
+    armReminderClock();
     toast(`Ραντεβού ${data.time} · ${person.name} · ${longDate(data.date)}`);
     pushNote("Ραντεβού", `${data.time} · ${person.name} · ${longDate(data.date)}`, true);
     return;
@@ -798,7 +800,11 @@ async function enablePush() {
   render();
 }
 
-onRemoteChange = rerenderSafely;
+onRemoteChange = () => {
+  remindUpcoming();
+  armReminderClock();
+  rerenderSafely();
+};
 onSyncStatus = () => {
   paintSync();
   if (view === "profile" && sheetEl.hidden && !isTyping()) render();
@@ -842,6 +848,7 @@ function startApp() {
     bootAppHistory();
     dailyReminder();
     remindUpcoming();
+    armReminderClock();
     checkOutcomes();
     render();
     setInterval(tick, 60000);
@@ -912,6 +919,7 @@ let dueSignature = dueAppointments().map((a) => a.id).join();
 function tick() {
   if (document.body.classList.contains("locked")) return;
   remindUpcoming();
+  armReminderClock();
   checkOutcomes();
   const signature = dueAppointments().map((a) => a.id).join();
   if (signature !== dueSignature) {

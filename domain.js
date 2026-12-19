@@ -243,17 +243,18 @@ function pushNote(title, body, alsoPhone, apptId) {
 }
 async function phoneNotify(title, body) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const options = { body, icon: "assets/icon-192.png", badge: "assets/icon-192.png", lang: "el" };
+  const options = { body, icon: "assets/icon-192.png", badge: "assets/icon-192.png", lang: "el", tag: `nv-${title}-${body}` };
   try {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
     if (reg && reg.showNotification) {
       await reg.showNotification(title, options);
       return;
     }
-    new Notification(title, options);
-  } catch { /* notifications not available here */ }
+  } catch { /* fall through to the page notification */ }
+  try { new Notification(title, options); } catch { /* notifications not available here */ }
 }
 const REMIND_LEAD_MS = 30 * 60 * 1000;
+let reminderTimer = 0;
 
 function remindUpcoming() {
   const now = Date.now();
@@ -269,14 +270,37 @@ function remindUpcoming() {
     keys.add(key);
     due.push({ appt, start });
   });
-  if (!due.length) return;
+  if (!due.length) {
+    armReminderClock();
+    return;
+  }
   state.remindedKeys = [...keys].slice(-400);
+  persist();
   due.forEach(({ appt, start }) => {
     const person = customer(appt.customerId);
     const mins = Math.max(1, Math.round((start - Date.now()) / 60000));
     const title = mins >= 25 ? "Σε μισή ώρα" : `Σε ${mins} ${mins === 1 ? "λεπτό" : "λεπτά"}`;
     pushNote(title, `${appt.time} · ${person ? person.name : "Ραντεβού"}`, true, appt.id);
   });
+  armReminderClock();
+}
+function armReminderClock() {
+  clearTimeout(reminderTimer);
+  if (typeof document !== "undefined" && document.body.classList.contains("locked")) return;
+  const now = Date.now();
+  let nextAt = 0;
+  state.appointments.forEach((appt) => {
+    if (!isActive(appt)) return;
+    const start = startsAt(appt).getTime();
+    if (!start || Number.isNaN(start)) return;
+    const fireAt = start - REMIND_LEAD_MS;
+    if (fireAt > now && (!nextAt || fireAt < nextAt)) nextAt = fireAt;
+  });
+  if (!nextAt) return;
+  reminderTimer = setTimeout(() => {
+    remindUpcoming();
+    if (typeof checkOutcomes === "function") checkOutcomes();
+  }, Math.min(nextAt - now + 300, 2147483647));
 }
 function dailyReminder() {
   const today = todayISO();
