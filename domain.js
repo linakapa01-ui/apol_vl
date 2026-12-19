@@ -84,18 +84,6 @@ function customerCategories(person) {
   return [...set];
 }
 
-function ratingOf(person) {
-  const own = state.appointments.filter((a) => a.customerId === person.id);
-  const stats = { early: 0, late: 0, noshow: 0, visits: own.filter((a) => a.status === "done" || a.status === "pending").length };
-  own.filter((a) => a.status === "cancelled" && a.cancel && a.cancel.by === "customer").forEach((a) => { stats[a.cancel.timing || "late"] += 1; });
-  const finished = own.filter((a) => !isActive(a)).length;
-  if (!finished) return { ...stats, score: null, stars: 0, label: "Νέος", tone: "blue", key: "new" };
-  const score = Math.max(0, 100 - stats.early * 5 - stats.late * 20 - stats.noshow * 35);
-  const key = score >= 80 ? "good" : score >= 55 ? "ok" : "bad";
-  const label = { good: "Καλός πελάτης", ok: "Μέτριος πελάτης", bad: "Κακός πελάτης" }[key];
-  const tone = { good: "green", ok: "amber", bad: "red" }[key];
-  return { ...stats, score, stars: Math.round(score / 20), label, tone, key };
-}
 function customerCreatedAt(person) {
   if (person && person.createdAt) return new Date(person.createdAt);
   const m = /^c([0-9a-z]{7,9})[0-9a-z]{4}$/.exec((person && person.id) || "");
@@ -110,15 +98,6 @@ function isNewCustomer(person) {
 function newBadge(person) {
   return isNewCustomer(person) ? '<span class="tag tone-blue new-tag">Νέος</span>' : "";
 }
-function ratingBadge(person, withLabel = true) {
-  const r = ratingOf(person);
-  if (r.score == null) return "";
-  return `<span class="rating tone-${r.tone}" title="${esc(r.label)}">${icon("star")}<b>${r.score}</b>${withLabel ? `<i>${esc(r.label.replace(" πελάτης", ""))}</i>` : ""}</span>`;
-}
-function starsHTML(count) {
-  return `<span class="stars" aria-label="${count} από 5">${[1, 2, 3, 4, 5].map((i) => `<svg class="ico star${i <= count ? " on" : ""}" viewBox="0 0 24 24">${ICONS.star}</svg>`).join("")}</span>`;
-}
-
 function pendingPayments() {
   return state.appointments.filter((a) => a.status === "pending").sort((a, b) => a.date.localeCompare(b.date));
 }

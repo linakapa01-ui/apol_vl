@@ -414,7 +414,7 @@ function renderCalendar() {
 function customerFilterChips() {
   const chip = (action, value, label, active) => `<button type="button" class="fchip${active ? " on" : ""}" data-action="${action}" data-v="${esc(value)}">${esc(label)}</button>`;
   const cats = categories();
-  const ratings = [["good", "Καλός"], ["ok", "Μέτριος"], ["bad", "Κακός"], ["new", "Νέος"]];
+  const ratings = [["new", "Νέος"]];
   return `<div class="filters">
     <div class="fgroup"><span>Κατηγορία</span><div class="fchips">${chip("filter-cat", "", "Όλες", !custFilter.cat)}${cats.map((c) => chip("filter-cat", c, c, custFilter.cat === c)).join("")}</div></div>
     <div class="fgroup"><span>Πελάτης</span><div class="fchips">${chip("filter-rating", "", "Όλοι", !custFilter.rating)}${ratings.map(([k, l]) => chip("filter-rating", k, l, custFilter.rating === k)).join("")}</div></div>
@@ -424,7 +424,7 @@ function filteredCustomers() {
   return state.customers.filter((c) => {
     if (!matchesText(`${c.name} ${c.address} ${c.phone} ${c.phone2 || ""} ${c.pest || ""}`, query)) return false;
     if (custFilter.cat && !customerCategories(c).includes(custFilter.cat)) return false;
-    if (custFilter.rating === "new" ? !isNewCustomer(c) : custFilter.rating && ratingOf(c).key !== custFilter.rating) return false;
+    if (custFilter.rating === "new" && !isNewCustomer(c)) return false;
     return true;
   });
 }
@@ -446,7 +446,7 @@ function customerCard(c) {
   const fp = floorPriceText(null, c);
   return `<article class="card person">
     <div class="card-body" data-action="customer" data-id="${esc(c.id)}">
-      <div class="time"><h3>${esc(c.name)}</h3><span class="badges">${newBadge(c)}${ratingBadge(c, false)}</span></div>
+      <div class="time"><h3>${esc(c.name)}</h3><span class="badges">${newBadge(c)}</span></div>
       <p class="meta">${icon("pin")}<span>${esc(c.address) || "Χωρίς διεύθυνση"}</span></p>
       ${flagsHTML(c)}
       <div class="chips">${cats.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}${fp ? `<span class="chip money">${esc(fp)} ανά όροφο</span>` : ""}</div>

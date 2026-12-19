@@ -127,17 +127,12 @@ function customerSheet(id) {
   const call = phoneLink(person.phone);
   const call2 = phoneLink(person.phone2);
   const history = state.appointments.filter((a) => a.customerId === person.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  const r = ratingOf(person);
   const cats = customerCategories(person);
   const fp = floorPriceText(null, person);
   const owed = history.filter((a) => a.status === "pending").reduce((t, a) => t + amountOf(a), 0);
   const total = history.filter((a) => a.status === "done").reduce((t, a) => t + amountOf(a), 0);
-  openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(areaOf(person.address))}</p></div><span class="badges">${newBadge(person)}${ratingBadge(person)}</span></div>
+  openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(areaOf(person.address))}</p></div><span class="badges">${newBadge(person)}</span></div>
     ${flagsHTML(person)}
-    ${r.score == null ? "" : `<div class="rating-card tone-${r.tone}">
-      <div>${starsHTML(r.stars)}<strong>${r.score}/100 · ${esc(r.label)}</strong></div>
-      <p class="sub">${r.visits} ${r.visits === 1 ? "επίσκεψη" : "επισκέψεις"} · ακυρώσεις πελάτη: ${r.early} εγκαίρως, ${r.late} την τελευταία στιγμή, ${r.noshow} χωρίς εμφάνιση</p>
-    </div>`}
     <dl class="kvs">
       ${kv("Διεύθυνση", `<a href="${esc(mapsLink(person))}" target="_blank" rel="noopener noreferrer">${esc(person.address)}</a>`)}
       ${kv("Κατηγορίες", cats.length ? cats.map((c) => `<span class="chip">${esc(c)}</span>`).join(" ") : "")}
