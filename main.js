@@ -191,6 +191,11 @@ document.body.addEventListener("click", (event) => {
       }
       break;
     case "enable-push": enablePush(); break;
+    case "toggle-calendar":
+      state.settings.calendarOnSave = state.settings.calendarOnSave === false;
+      save();
+      render();
+      break;
     case "restore-appt": restoreAppt(id); closeSheet(); render(); toast("Το ραντεβού επανήλθε στο πρόγραμμα."); break;
     case "phone-remind": {
       const appt = apptById(id);
@@ -670,7 +675,7 @@ document.body.addEventListener("submit", (event) => {
     armReminderClock();
     toast(`Ραντεβού ${data.time} · ${person.name} · ${longDate(data.date)}`);
     pushNote("Ραντεβού", `${data.time} · ${person.name} · ${longDate(data.date)}`, true);
-    if (!serverPushOn()) addPhoneReminder(savedAppt, person);
+    if (state.settings.calendarOnSave !== false) addPhoneReminder(savedAppt, person);
     return;
   }
 
@@ -689,7 +694,7 @@ document.body.addEventListener("submit", (event) => {
     save();
     afterSave(next);
     const person = customer(appt.customerId);
-    if (!serverPushOn()) addPhoneReminder(appt, person);
+    if (state.settings.calendarOnSave !== false) addPhoneReminder(appt, person);
     toast(`${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`);
     pushNote("Μεταφορά", `${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`, false);
     return;

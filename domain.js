@@ -363,8 +363,45 @@ function appointmentIcs(appt, person) {
   ].filter(Boolean);
   return lines.join("\r\n");
 }
+function calendarDetails(appt, person) {
+  const oneLine = (v) => String(v || "").replace(/[\r\n]+/g, " ").trim();
+  return {
+    title: oneLine(`${person && person.name ? person.name : "Ραντεβού"}${appt.service ? ` · ${appt.service}` : ""}`),
+    place: oneLine(person && person.address),
+    about: oneLine([appt.service, person && person.phone ? `Τηλ. ${person.phone}` : "", appt.notes].filter(Boolean).join(" · "))
+  };
+}
+function googleCalendarWebUrl(appt, person) {
+  const { title, place, about } = calendarDetails(appt, person);
+  const utc = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const q = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${utc(startsAt(appt))}/${utc(endsAt(appt))}`, ctz: "Europe/Athens" });
+  if (place) q.set("location", place);
+  if (about) q.set("details", about);
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+function androidCalendarUrl(appt, person) {
+  const { title, place, about } = calendarDetails(appt, person);
+  const s = (key, value) => (value ? `S.${key}=${encodeURIComponent(value)}` : "");
+  return `intent:#Intent;${[
+    "action=android.intent.action.INSERT",
+    "type=vnd.android.cursor.item/event",
+    `l.beginTime=${startsAt(appt).getTime()}`,
+    `l.endTime=${endsAt(appt).getTime()}`,
+    s("title", title),
+    s("eventLocation", place),
+    s("description", about),
+    s("browser_fallback_url", googleCalendarWebUrl(appt, person))
+  ].filter(Boolean).join(";")};end`;
+}
 async function addPhoneReminder(appt, person) {
   if (!appt || !person || !isActive(appt)) return;
+  if (typeof isAndroid === "function" && isAndroid()) {
+    const link = document.createElement("a");
+    link.href = androidCalendarUrl(appt, person);
+    link.click();
+    toast("Πάτα «Αποθήκευση» στο ημερολόγιο για να μπει το ραντεβού.");
+    return;
+  }
   const ics = appointmentIcs(appt, person);
   const file = new File([ics], "ypenthymisi.ics", { type: "text/calendar" });
   try {

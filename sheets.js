@@ -63,7 +63,7 @@ function apptSheet(id) {
       ${appt.status === "pending" ? `<button class="solid orange" type="button" data-action="outcome" data-id="${esc(appt.id)}">${icon("cash")}Πληρώθηκε</button>` : ""}
       ${call ? `<a class="ghost" href="${esc(call)}">${icon("phone")}Κλήση</a>` : ""}
       <a class="ghost" href="${esc(mapsLink(placeTarget(appt, person)))}" target="_blank" rel="noopener noreferrer">${icon("pin")}${lat ? "Πλοήγηση" : "Χάρτης"}</a>
-      ${active ? `<button class="ghost" type="button" data-action="phone-remind" data-id="${esc(appt.id)}">${icon("clock")}Υπενθύμιση στο κινητό</button>` : ""}
+      ${active ? `<button class="ghost" type="button" data-action="phone-remind" data-id="${esc(appt.id)}">${icon("calplus")}Στο ημερολόγιο</button>` : ""}
       <button class="ghost" type="button" data-action="edit-appt" data-id="${esc(appt.id)}">Διόρθωση</button>
       <button class="ghost" type="button" data-action="repeat-appt" data-id="${esc(appt.id)}">${icon("repeat")}Νέο ραντεβού σαν αυτό</button>
       ${active ? "" : `<button class="text-btn" type="button" data-action="restore-appt" data-id="${esc(appt.id)}">Επαναφορά στο πρόγραμμα</button>`}

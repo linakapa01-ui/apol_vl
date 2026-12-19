@@ -534,6 +534,12 @@ function renderProfile() {
       </button>
     </article>
     <article class="panel">
+      <button class="switch" type="button" data-action="toggle-calendar">
+        <span><strong>Google Ημερολόγιο</strong><br><span class="sub">${s.calendarOnSave !== false ? "Όταν κλείνεις ραντεβού, ανοίγει το ημερολόγιο του κινητού συμπληρωμένο. Πατάς μόνο «Αποθήκευση»." : "Δεν ανοίγει αυτόματα. Μπορείς να το βάλεις από το ραντεβού με «Στο ημερολόγιο»."}</span></span>
+        <span class="tag ${s.calendarOnSave !== false ? "tone-green" : "tone-blue"}">${s.calendarOnSave !== false ? "Ναι" : "Όχι"}</span>
+      </button>
+    </article>
+    <article class="panel">
       <strong>Ειδοποιήσεις</strong>
       ${serverPushOn()
         ? '<p class="note">Μισή ώρα πριν από κάθε ραντεβού έρχεται ειδοποίηση στο κινητό, ακόμα κι όταν η εφαρμογή είναι κλειστή.</p><p class="sub">Ενεργές σε αυτό το κινητό.</p>'
