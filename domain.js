@@ -253,6 +253,41 @@ async function phoneNotify(title, body) {
   } catch { /* fall through to the page notification */ }
   try { new Notification(title, options); } catch { /* notifications not available here */ }
 }
+const PUSH_FLAG = "nv-push-endpoint";
+function pushSupported() {
+  return Boolean((window.APP_CONFIG || {}).vapidPublicKey) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+// Ο server στέλνει την υπενθύμιση σε αυτή τη συσκευή, άρα δεν χρειάζεται ημερολόγιο ή δεύτερη ειδοποίηση.
+function serverPushOn() {
+  return pushSupported() && Notification.permission === "granted" && Boolean(localStorage.getItem(PUSH_FLAG));
+}
+function vapidBytes(base64) {
+  const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+async function subscribeServerPush() {
+  if (!pushSupported() || Notification.permission !== "granted" || !syncConfigured() || !signedIn()) return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidBytes(window.APP_CONFIG.vapidPublicKey) });
+    await rpc("app_push_subscribe", { p_sub: sub.toJSON() });
+    localStorage.setItem(PUSH_FLAG, sub.endpoint);
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function unsubscribeServerPush() {
+  const endpoint = localStorage.getItem(PUSH_FLAG);
+  localStorage.removeItem(PUSH_FLAG);
+  try {
+    if (endpoint) await rpc("app_push_unsubscribe", { p_endpoint: endpoint });
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+    if (sub) await sub.unsubscribe();
+  } catch { /* offline: ο server θα τη σβήσει όταν αποτύχει η αποστολή */ }
+}
 const REMIND_LEAD_MS = 30 * 60 * 1000;
 let reminderTimer = 0;
 
@@ -280,7 +315,7 @@ function remindUpcoming() {
     const person = customer(appt.customerId);
     const mins = Math.max(1, Math.round((start - Date.now()) / 60000));
     const title = mins >= 25 ? "Σε μισή ώρα" : `Σε ${mins} ${mins === 1 ? "λεπτό" : "λεπτά"}`;
-    pushNote(title, `${appt.time} · ${person ? person.name : "Ραντεβού"}`, true, appt.id);
+    pushNote(title, `${appt.time} · ${person ? person.name : "Ραντεβού"}`, !serverPushOn(), appt.id);
   });
   armReminderClock();
 }

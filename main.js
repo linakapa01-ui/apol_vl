@@ -670,7 +670,7 @@ document.body.addEventListener("submit", (event) => {
     armReminderClock();
     toast(`Ραντεβού ${data.time} · ${person.name} · ${longDate(data.date)}`);
     pushNote("Ραντεβού", `${data.time} · ${person.name} · ${longDate(data.date)}`, true);
-    addPhoneReminder(savedAppt, person);
+    if (!serverPushOn()) addPhoneReminder(savedAppt, person);
     return;
   }
 
@@ -689,7 +689,7 @@ document.body.addEventListener("submit", (event) => {
     save();
     afterSave(next);
     const person = customer(appt.customerId);
-    addPhoneReminder(appt, person);
+    if (!serverPushOn()) addPhoneReminder(appt, person);
     toast(`${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`);
     pushNote("Μεταφορά", `${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`, false);
     return;
@@ -817,7 +817,12 @@ async function enablePush() {
   }
   const permission = await Notification.requestPermission();
   if (permission === "granted") {
-    await phoneNotify("Νίκος Βλάχος", "Οι ειδοποιήσεις έρχονται και στο τηλέφωνο.");
+    if (await subscribeServerPush()) {
+      await phoneNotify("Νίκος Βλάχος", "Έτοιμο. Θα έρχεται ειδοποίηση μισή ώρα πριν από κάθε ραντεβού, ακόμα κι αν η εφαρμογή είναι κλειστή.");
+    } else {
+      await phoneNotify("Νίκος Βλάχος", "Οι ειδοποιήσεις έρχονται και στο τηλέφωνο.");
+      if (pushSupported()) toast("Δεν έγινε σύνδεση με τον server. Δοκίμασε ξανά όταν έχεις ίντερνετ.");
+    }
   } else if (permission === "denied") {
     toast("Οι ειδοποιήσεις είναι μπλοκαρισμένες. Ενεργοποίησέ τες από τις ρυθμίσεις του browser για αυτή τη σελίδα.");
   }
@@ -876,6 +881,8 @@ function startApp() {
     checkOutcomes();
     render();
     setInterval(tick, 60000);
+    subscribeServerPush().then((ok) => { if (ok && view === "profile" && sheetEl.hidden && !isTyping()) render(); });
+    openApptFromLink();
   } else {
     applyTheme();
     render();
@@ -903,6 +910,7 @@ async function signOutFlow() {
   toast("Αποθήκευση αλλαγών…");
   await flushSync();
   if (dirty && !confirm("Κάποιες αλλαγές δεν έχουν σταλεί ακόμα (ίσως δεν υπάρχει ίντερνετ) και θα χαθούν. Να γίνει αποσύνδεση παρ' όλα αυτά;")) return;
+  await unsubscribeServerPush();
   await signOutRemote();
   writeSession(null);
   wipeLocal();
@@ -956,8 +964,21 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) tick();
 });
 
+function openApptFromLink(id) {
+  const match = /[?&]appt=([^&#]+)/.exec(location.search);
+  const target = id || (match && decodeURIComponent(match[1]));
+  if (!target) return;
+  if (!id) history.replaceState(history.state, "", location.pathname + location.hash);
+  if (apptById(target)) apptSheet(target);
+}
+
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const msg = event.data || {};
+    if (msg.type !== "open-appt" || document.body.classList.contains("locked")) return;
+    openApptFromLink(msg.id);
+  });
 }
 
 if (syncConfigured() && !signedIn()) showLogin();

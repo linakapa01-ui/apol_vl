@@ -3,7 +3,7 @@
 // Όταν αλλάξεις αυτό το αρχείο, ο browser το ενημερώνει μόνος του.
 // Αν χρειαστεί να καθαριστεί η παλιά αποθήκευση, αύξησε τον αριθμό στο SHELL_CACHE.
 const IMAGE_CACHE = "nv-images-1";
-const SHELL_CACHE = "nv-shell-29";
+const SHELL_CACHE = "nv-shell-30";
 const NETWORK_TIMEOUT = 4000;
 
 // Κατεβάζει το index.html και όλα τα αρχεία που φορτώνει, ώστε να είναι έτοιμα offline.
@@ -82,14 +82,34 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(shellResponse(request));
 });
 
+self.addEventListener("push", (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch { msg = { body: event.data ? event.data.text() : "" }; }
+  event.waitUntil(self.registration.showNotification(msg.title || "Ραντεβού", {
+    body: msg.body || "",
+    icon: "assets/icon-192.png",
+    badge: "assets/icon-192.png",
+    lang: "el",
+    tag: msg.tag || "nv-push",
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
+    data: { apptId: msg.apptId || "" }
+  }));
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const apptId = (event.notification.data || {}).apptId || "";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          if (apptId) client.postMessage({ type: "open-appt", id: apptId });
+          return client.focus();
+        }
       }
-      return self.clients.openWindow("./index.html");
+      return self.clients.openWindow(apptId ? `./index.html?appt=${encodeURIComponent(apptId)}` : "./index.html");
     })
   );
 });
