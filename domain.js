@@ -98,8 +98,8 @@ function ratingOf(person) {
 }
 function ratingBadge(person, withLabel = true) {
   const r = ratingOf(person);
-  const text = r.score == null ? "Νέος" : `${r.score}`;
-  return `<span class="rating tone-${r.tone}" title="${esc(r.label)}">${icon("star")}<b>${text}</b>${withLabel && r.score != null ? `<i>${esc(r.label.replace(" πελάτης", ""))}</i>` : ""}</span>`;
+  if (r.score == null) return "";
+  return `<span class="rating tone-${r.tone}" title="${esc(r.label)}">${icon("star")}<b>${r.score}</b>${withLabel ? `<i>${esc(r.label.replace(" πελάτης", ""))}</i>` : ""}</span>`;
 }
 function starsHTML(count) {
   return `<span class="stars" aria-label="${count} από 5">${[1, 2, 3, 4, 5].map((i) => `<svg class="ico star${i <= count ? " on" : ""}" viewBox="0 0 24 24">${ICONS.star}</svg>`).join("")}</span>`;

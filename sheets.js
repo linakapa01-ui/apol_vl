@@ -134,10 +134,10 @@ function customerSheet(id) {
   const total = history.filter((a) => a.status === "done").reduce((t, a) => t + amountOf(a), 0);
   openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(areaOf(person.address))}</p></div>${ratingBadge(person)}</div>
     ${flagsHTML(person)}
-    <div class="rating-card tone-${r.tone}">
-      <div>${starsHTML(r.stars)}<strong>${r.score == null ? "Νέος πελάτης" : `${r.score}/100 · ${esc(r.label)}`}</strong></div>
-      <p class="sub">${r.score == null ? "Η βαθμολογία θα εμφανιστεί μετά την πρώτη επίσκεψη." : `${r.visits} ${r.visits === 1 ? "επίσκεψη" : "επισκέψεις"} · ακυρώσεις πελάτη: ${r.early} εγκαίρως, ${r.late} την τελευταία στιγμή, ${r.noshow} χωρίς εμφάνιση`}</p>
-    </div>
+    ${r.score == null ? "" : `<div class="rating-card tone-${r.tone}">
+      <div>${starsHTML(r.stars)}<strong>${r.score}/100 · ${esc(r.label)}</strong></div>
+      <p class="sub">${r.visits} ${r.visits === 1 ? "επίσκεψη" : "επισκέψεις"} · ακυρώσεις πελάτη: ${r.early} εγκαίρως, ${r.late} την τελευταία στιγμή, ${r.noshow} χωρίς εμφάνιση</p>
+    </div>`}
     <dl class="kvs">
       ${kv("Διεύθυνση", `<a href="${esc(mapsLink(person))}" target="_blank" rel="noopener noreferrer">${esc(person.address)}</a>`)}
       ${kv("Κατηγορίες", cats.length ? cats.map((c) => `<span class="chip">${esc(c)}</span>`).join(" ") : "")}
