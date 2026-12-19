@@ -424,7 +424,7 @@ function filteredCustomers() {
   return state.customers.filter((c) => {
     if (!matchesText(`${c.name} ${c.address} ${c.phone} ${c.phone2 || ""} ${c.pest || ""}`, query)) return false;
     if (custFilter.cat && !customerCategories(c).includes(custFilter.cat)) return false;
-    if (custFilter.rating && ratingOf(c).key !== custFilter.rating) return false;
+    if (custFilter.rating === "new" ? !isNewCustomer(c) : custFilter.rating && ratingOf(c).key !== custFilter.rating) return false;
     return true;
   });
 }
@@ -446,7 +446,7 @@ function customerCard(c) {
   const fp = floorPriceText(null, c);
   return `<article class="card person">
     <div class="card-body" data-action="customer" data-id="${esc(c.id)}">
-      <div class="time"><h3>${esc(c.name)}</h3>${ratingBadge(c, false)}</div>
+      <div class="time"><h3>${esc(c.name)}</h3><span class="badges">${newBadge(c)}${ratingBadge(c, false)}</span></div>
       <p class="meta">${icon("pin")}<span>${esc(c.address) || "Χωρίς διεύθυνση"}</span></p>
       ${flagsHTML(c)}
       <div class="chips">${cats.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}${fp ? `<span class="chip money">${esc(fp)} ανά όροφο</span>` : ""}</div>

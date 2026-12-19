@@ -260,7 +260,7 @@ function importConfirm() {
   if (!chosen.length) return;
   chosen.slice().reverse().forEach((c) => {
     state.customers.unshift({
-      id: uid("c"), name: c.name, address: c.address, isBuilding: false, hasApts: false, manholes: false,
+      id: uid("c"), createdAt: new Date().toISOString(), name: c.name, address: c.address, isBuilding: false, hasApts: false, manholes: false,
       scope: "", categories: [], floorPrice: "", cost: "", apartments: "", phone: c.phone, phone2: c.phone2,
       lastDate: "", pest: "", notes: "", lat: "", lng: "", mapsUrl: "",
     });

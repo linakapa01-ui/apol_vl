@@ -720,3 +720,5 @@ body.readonly #profile-form, body.readonly #cat-form, body.readonly .file-btn { 
 .pager .ghost { min-height: 40px; padding: 0 14px; }
 .pager .ghost:disabled { opacity: 0.35; cursor: default; }
 .pager b { color: var(--text); }
+.badges { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.new-tag { font-size: 11px; }

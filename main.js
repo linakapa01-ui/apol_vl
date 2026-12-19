@@ -606,7 +606,7 @@ document.body.addEventListener("submit", (event) => {
     let saved = existing;
     if (existing) Object.assign(existing, data);
     else {
-      saved = { id: uid("c"), ...data };
+      saved = { id: uid("c"), createdAt: new Date().toISOString(), ...data };
       state.customers.unshift(saved);
     }
     save();

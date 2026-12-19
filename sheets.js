@@ -132,7 +132,7 @@ function customerSheet(id) {
   const fp = floorPriceText(null, person);
   const owed = history.filter((a) => a.status === "pending").reduce((t, a) => t + amountOf(a), 0);
   const total = history.filter((a) => a.status === "done").reduce((t, a) => t + amountOf(a), 0);
-  openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(areaOf(person.address))}</p></div>${ratingBadge(person)}</div>
+  openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(areaOf(person.address))}</p></div><span class="badges">${newBadge(person)}${ratingBadge(person)}</span></div>
     ${flagsHTML(person)}
     ${r.score == null ? "" : `<div class="rating-card tone-${r.tone}">
       <div>${starsHTML(r.stars)}<strong>${r.score}/100 · ${esc(r.label)}</strong></div>

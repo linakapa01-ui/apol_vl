@@ -96,6 +96,20 @@ function ratingOf(person) {
   const tone = { good: "green", ok: "amber", bad: "red" }[key];
   return { ...stats, score, stars: Math.round(score / 20), label, tone, key };
 }
+function customerCreatedAt(person) {
+  if (person && person.createdAt) return new Date(person.createdAt);
+  const m = /^c([0-9a-z]{7,9})[0-9a-z]{4}$/.exec((person && person.id) || "");
+  const ms = m ? parseInt(m[1], 36) : NaN;
+  return ms > Date.UTC(2020, 0, 1) && ms <= Date.now() + 86400000 ? new Date(ms) : null;
+}
+// «Νέος» είναι όποιος μπήκε μέσα στη φετινή χρονιά. Κάθε 1η Ιανουαρίου ξεκινάει από την αρχή.
+function isNewCustomer(person) {
+  const at = customerCreatedAt(person);
+  return Boolean(at) && at.getFullYear() === new Date().getFullYear();
+}
+function newBadge(person) {
+  return isNewCustomer(person) ? '<span class="tag tone-blue new-tag">Νέος</span>' : "";
+}
 function ratingBadge(person, withLabel = true) {
   const r = ratingOf(person);
   if (r.score == null) return "";
