@@ -979,6 +979,62 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) tick();
 });
 
+// Τράβηγμα προς τα κάτω από την κορυφή: στέλνει ό,τι περιμένει και ξαναφορτώνει την εφαρμογή.
+(function pullToRefresh() {
+  const PULL_AT = 80;
+  const badge = document.createElement("div");
+  badge.className = "ptr";
+  badge.innerHTML = `<span class="ptr-ico">${icon("refresh")}</span>`;
+  document.body.appendChild(badge);
+  let startY = 0;
+  let pull = 0;
+  let tracking = false;
+  let busy = false;
+  const canStart = (event) => !busy && event.touches.length === 1 && window.scrollY <= 0
+    && sheetEl.hidden && !document.body.classList.contains("locked") && !isTyping()
+    && !event.target.closest("#cust-picker, .picker-list, input, textarea, select, .map-frame");
+  const paint = () => {
+    const y = Math.min(pull, PULL_AT * 1.5);
+    badge.style.transform = `translate(-50%, ${y - 56}px) rotate(${y * 3}deg)`;
+    badge.style.opacity = String(Math.min(1, y / PULL_AT));
+    badge.classList.toggle("ready", pull >= PULL_AT);
+  };
+  const reset = () => {
+    pull = 0;
+    tracking = false;
+    badge.style.transition = "transform .2s ease, opacity .2s ease";
+    paint();
+    setTimeout(() => { badge.style.transition = ""; }, 220);
+  };
+  document.addEventListener("touchstart", (event) => {
+    tracking = canStart(event);
+    if (tracking) { startY = event.touches[0].clientY; pull = 0; }
+  }, { passive: true });
+  document.addEventListener("touchmove", (event) => {
+    if (!tracking) return;
+    const dy = event.touches[0].clientY - startY;
+    if (dy <= 0 || window.scrollY > 0) { if (pull) reset(); return; }
+    pull = dy * 0.5;
+    paint();
+  }, { passive: true });
+  document.addEventListener("touchend", async () => {
+    if (!tracking) return;
+    if (pull < PULL_AT) { reset(); return; }
+    tracking = false;
+    busy = true;
+    badge.classList.add("spin");
+    badge.style.transform = "translate(-50%, 16px)";
+    badge.style.opacity = "1";
+    try {
+      await Promise.race([flushSync(), new Promise((resolve) => setTimeout(resolve, 6000))]);
+      const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg) await Promise.race([reg.update(), new Promise((resolve) => setTimeout(resolve, 3000))]).catch(() => {});
+    } catch { /* ό,τι έμεινε θα σταλεί μετά την επαναφόρτωση */ }
+    location.reload();
+  });
+  document.addEventListener("touchcancel", () => { if (tracking) reset(); });
+})();
+
 function openApptFromLink(id) {
   const match = /[?&]appt=([^&#]+)/.exec(location.search);
   const target = id || (match && decodeURIComponent(match[1]));
