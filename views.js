@@ -305,12 +305,12 @@ function freePanel(days) {
     <h2 class="section-label">ΕΛΕΥΘΕΡΕΣ ΩΡΕΣ <small>${clock(ws)}–${clock(we)}</small></h2>
     ${rows.map((r) => {
       const over = r.date === today && nowMins > we - 30;
-      const label = r.busy ? "Γεμάτη μέρα" : over ? "Τελείωσε το ωράριο" : "Ελεύθερη μέρα";
+      const label = r.busy ? "" : over ? "Τελείωσε το ωράριο" : "Ελεύθερη μέρα";
       return `<div class="free-row${r.date === today ? " today" : ""}">
       <span class="free-day"><b>${r.name}</b><i>${esc(shortDate(r.date))}</i></span>
       <span class="free-chips">${r.free.length
         ? r.free.map(([a, b]) => `<button type="button" class="free-chip" data-action="new-appt-day" data-date="${r.date}" data-time="${clock(a)}">${clock(a)}–${clock(b)}</button>`).join("")
-        : `<em class="free-none">${label}</em>`}</span>
+        : label ? `<em class="free-none">${label}</em>` : ""}</span>
     </div>`;
     }).join("")}
   </section>`;
@@ -353,8 +353,8 @@ function slotStack(date) {
   const [, end] = workWindow();
   const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
   const over = date === todayISO() && nowMins > end - 30;
-  const label = dayAgenda(date).length ? "Γεμάτη μέρα" : over ? "Τελείωσε το ωράριο" : "Κενή μέρα";
-  return `<p class="empty small">${label}</p>`;
+  if (dayAgenda(date).length) return "";
+  return `<p class="empty small">${over ? "Τελείωσε το ωράριο" : "Κενή μέρα"}</p>`;
 }
 function calDayCard(date, open) {
   const today = todayISO();
