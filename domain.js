@@ -82,12 +82,22 @@ function flagsOf(person) {
   return out;
 }
 function featureIcon(name) { return name && ICONS[name] ? icon(name) : ""; }
-function flagsHTML(person, manholesOverride) {
+// Το πλήθος των φρεατίων: του ραντεβού αν έχει οριστεί, αλλιώς του πελάτη.
+function manholeCountOf(person, appt) {
+  if (appt && has(appt.manholeCount)) return String(appt.manholeCount);
+  return person && has(person.manholeCount) ? String(person.manholeCount) : "";
+}
+function flagsHTML(person, manholesOverride, count) {
   const flags = flagsOf(person);
   if (manholesOverride !== undefined) flags.manholes = manholesOverride;
   const list = features();
   if (!list.length) return "";
-  return `<div class="flags">${list.map((f) => `<span class="flag${flags[f.id] ? " on" : ""}">${flags[f.id] ? icon("check") : featureIcon(f.icon)}${esc(f.label)}</span>`).join("")}</div>`;
+  const number = count === undefined ? manholeCountOf(person) : String(count || "");
+  return `<div class="flags">${list.map((f) => {
+    const on = Boolean(flags[f.id]);
+    const badge = f.id === "manholes" && on && number ? `<b class="count-dot">${esc(number)}</b>` : "";
+    return `<span class="flag${on ? " on" : ""}">${on ? icon("check") : featureIcon(f.icon)}${esc(f.label)}${badge}</span>`;
+  }).join("")}</div>`;
 }
 
 function customerCategories(person) {

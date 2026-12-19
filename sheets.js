@@ -4,10 +4,21 @@ function field(label, name, value, extra = "") {
 function checkField(name, label, checked, iconName) {
   return `<label class="check"><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}><span class="box">${icon("check")}</span><span class="check-text">${featureIcon(iconName)}${label}</span></label>`;
 }
-function featureChecks(flags) {
+function manholeCountInput(count, on) {
+  return `<input class="count-input" name="manholeCount" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" aria-label="Πλήθος φρεατίων" value="${esc(count || "")}"${on ? "" : " hidden"}>`;
+}
+function featureChecks(flags, count) {
   const list = features();
   if (!list.length) return "";
-  return `<div class="check-group">${list.map((f) => checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon)).join("")}</div>`;
+  return `<div class="check-group">${list.map((f) => (f.id === "manholes"
+    ? `<div class="check-row">${checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon)}${manholeCountInput(count, flags[f.id])}</div>`
+    : checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon))).join("")}</div>`;
+}
+function syncManholeInput(form) {
+  const input = form && form.elements.manholeCount;
+  if (!input) return;
+  const box = form.elements.feat_manholes || form.elements.manholes;
+  input.hidden = !(box && box.checked);
 }
 function featureForm(id) {
   const f = id ? feature(id) : null;
@@ -55,7 +66,7 @@ function apptSheet(id) {
   const postponedRows = appt.status === "postponed"
     ? `<h3 class="sub-head">Αναβολή</h3><dl class="kvs">${kv("Νέα ημερομηνία", appt.postponedTo ? esc(longDate(appt.postponedTo)) : "")}${kv("Λόγος", has(appt.postponeReason) ? esc(appt.postponeReason) : "")}</dl>` : "";
   openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(longDate(appt.date))} · ${esc(appt.time)}</p></div>${statusTag(appt)}</div>
-    ${flagsHTML(person, manholes)}
+    ${flagsHTML(person, manholes, manholeCountOf(person, appt))}
     <dl class="kvs">
       ${kv("Υπηρεσία", has(appt.service) ? esc(appt.service) : "")}
       ${kv("Περιοχή", has(areaOf(person.address)) ? esc(areaOf(person.address)) : "")}
@@ -239,7 +250,7 @@ function quickCustomerForm(prefill) {
           ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" placeholder="Αν το έχεις"')}
           ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
         </div>
-        ${featureChecks({})}
+        ${featureChecks({}, "")}
         <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(c.categories || [])}</div>
         <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
       </div>
@@ -264,7 +275,7 @@ function customerForm(person, opts = {}) {
       </div>
       <label>Διεύθυνση<input name="address" id="map-address" value="${esc(c.address || "")}"${must}></label>
       ${locationFields(c)}
-      ${featureChecks(flags)}
+      ${featureChecks(flags, c.manholeCount)}
       <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(customerCategories(c))}</div>
       <div class="appt-grid">
         ${field("Τηλέφωνο", "phone", c.phone, `inputmode="tel"${must}`)}
@@ -367,7 +378,8 @@ function apptForm(appt, opts = {}) {
   if (!appt && a.date < todayISO()) a.date = todayISO();
   if (!a.duration) a.duration = "45 λεπτά";
   const person = customer(a.customerId);
-  const manholes = has(a.manholes) ? a.manholes === "Ναι" : Boolean(person && flagsOf(person).manholes);
+  const flags = person ? flagsOf(person) : {};
+  if (has(a.manholes)) flags.manholes = a.manholes === "Ναι";
   const services = [...new Set([...categories(), a.service].filter(Boolean))];
   const extraOpen = Boolean(appt && (a.floor || a.floorPrice || a.notes || a.repeat));
   openSheet(`<h2>${appt ? "Διόρθωση ραντεβού" : "Νέο ραντεβού"}</h2>
@@ -385,13 +397,13 @@ function apptForm(appt, opts = {}) {
       </div>
       <button class="more-toggle" type="button" data-action="toggle-more" data-box="appt-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
       <div id="appt-extra"${extraOpen ? "" : " hidden"}>
+        ${featureChecks(flags, manholeCountOf(person, a))}
         ${apptLocation(person)}
         <div class="appt-grid">
           <label class="bare"><span class="sr">Όροφος</span><input name="floor" aria-label="Όροφος" value="${esc(a.floor || "")}" placeholder="Όροφος"></label>
           <label class="bare"><span class="sr">Χρέωση ανά όροφο</span><input name="floorPrice" aria-label="Χρέωση ανά όροφο" inputmode="decimal" value="${esc(a.floorPrice ?? (person && person.floorPrice) ?? "")}" placeholder="€ ανά όροφο"></label>
         </div>
         <label class="bare"><span class="sr">Επανάληψη</span><select name="repeat" aria-label="Επανάληψη">${REPEATS.map(([v, l]) => `<option value="${v}"${a.repeat === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-        ${feature("manholes") ? checkField("manholes", esc(feature("manholes").label), manholes, feature("manholes").icon) : ""}
         <label class="bare"><span class="sr">Σημειώσεις</span><textarea name="notes" aria-label="Σημειώσεις" placeholder="Σημειώσεις" rows="2">${esc(a.notes || "")}</textarea></label>
       </div>
       <div class="appt-save">
@@ -460,7 +472,13 @@ function applyCustomerDefaults(person) {
   set("floorPrice", person.floorPrice);
   const cats = customerCategories(person);
   if (cats.length && form.elements.service && [...form.elements.service.options].some((o) => o.value === cats[0])) form.elements.service.value = cats[0];
-  if (form.elements.manholes) form.elements.manholes.checked = flagsOf(person).manholes;
+  const flags = flagsOf(person);
+  features().forEach((f) => {
+    const box = form.elements[`feat_${f.id}`];
+    if (box) box.checked = Boolean(flags[f.id]);
+  });
+  if (form.elements.manholeCount && !form.elements.manholeCount.value && has(person.manholeCount)) form.elements.manholeCount.value = person.manholeCount;
+  syncManholeInput(form);
 }
 
 function notesSheet() {

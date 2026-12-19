@@ -291,6 +291,7 @@ document.body.addEventListener("change", (event) => {
     return;
   }
   if (el.form && el.form.id === "appt-form" && ["date", "time", "duration"].includes(el.name)) refreshAgenda();
+  if (el.type === "checkbox" && (el.name === "feat_manholes" || el.name === "manholes")) syncManholeInput(el.form);
   if (el.type === "date" && el.name === "date") {
     const hint = el.closest("label") && el.closest("label").querySelector(".day-hint");
     if (hint) hint.textContent = dayName(el.value);
@@ -625,6 +626,12 @@ document.body.addEventListener("submit", (event) => {
     data.isBuilding = "building" in feats ? feats.building : Boolean(before.building);
     data.hasApts = "apartments" in feats ? feats.apartments : Boolean(before.apartments);
     data.manholes = "manholes" in feats ? feats.manholes : Boolean(before.manholes);
+    if (form.elements.manholeCount) {
+      const n = parseInt(data.manholeCount, 10);
+      data.manholeCount = data.manholes && n > 0 ? String(n) : "";
+    } else {
+      delete data.manholeCount;
+    }
     data.categories = [...form.querySelectorAll('input[name="categories"]:checked')].map((el) => el.value);
     data.scope = data.isBuilding ? "Ολόκληρη πολυκατοικία" : data.hasApts ? "Μεμονωμένα διαμερίσματα" : "";
     ["phone", "phone2", "address", "apartments", "floorPrice", "cost", "lastDate", "pest", "notes", "mapsUrl", "lat", "lng"].forEach((key) => {
@@ -694,7 +701,26 @@ document.body.addEventListener("submit", (event) => {
       data.lng = person.lng;
     }
     delete data.mapsUrl;
-    if (form.elements.manholes) data.manholes = form.elements.manholes.checked ? "Ναι" : "";
+    const feats = {};
+    features().forEach((f) => {
+      const box = form.elements[`feat_${f.id}`];
+      if (box) feats[f.id] = box.checked;
+    });
+    if (Object.keys(feats).length) {
+      person.features = { ...(person.features || {}), ...feats };
+      if ("building" in feats) person.isBuilding = feats.building;
+      if ("apartments" in feats) person.hasApts = feats.apartments;
+      if ("manholes" in feats) person.manholes = feats.manholes;
+    }
+    if (form.elements.feat_manholes) data.manholes = form.elements.feat_manholes.checked ? "Ναι" : "";
+    if (form.elements.manholeCount) {
+      const n = parseInt(form.elements.manholeCount.value, 10);
+      data.manholeCount = data.manholes === "Ναι" && n > 0 ? String(n) : "";
+      if (data.manholeCount) person.manholeCount = data.manholeCount;
+    } else {
+      delete data.manholeCount;
+    }
+    Object.keys(data).forEach((key) => { if (key.startsWith("feat_")) delete data[key]; });
     data.repeat = data.repeat || "";
     if (!data.cost) data.cost = person.cost || "";
     const existing = apptById(form.dataset.id);
