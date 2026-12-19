@@ -1007,7 +1007,7 @@ document.addEventListener("visibilitychange", () => {
     if (!tracking) return;
     const dy = event.touches[0].clientY - startY;
     if (dy <= 0 || window.scrollY > 0) { if (pull) reset(); return; }
-    pull = dy * 0.5;
+    pull = PULL_AT * 1.6 * (1 - Math.exp(-dy / (PULL_AT * 2.2)));
     paint();
   }, { passive: true });
   document.addEventListener("touchend", async () => {
@@ -1016,14 +1016,33 @@ document.addEventListener("visibilitychange", () => {
     tracking = false;
     busy = true;
     badge.classList.add("spin");
+    badge.style.transition = "transform .2s ease";
     badge.style.transform = "translate(-50%, 16px)";
     badge.style.opacity = "1";
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const started = Date.now();
+    let newVersion = false;
     try {
-      await Promise.race([flushSync(), new Promise((resolve) => setTimeout(resolve, 6000))]);
+      await Promise.race([flushSync(), wait(6000)]);
+      await Promise.race([syncNow(), wait(6000)]);
       const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
-      if (reg) await Promise.race([reg.update(), new Promise((resolve) => setTimeout(resolve, 3000))]).catch(() => {});
-    } catch { /* ό,τι έμεινε θα σταλεί μετά την επαναφόρτωση */ }
-    location.reload();
+      if (reg) {
+        await Promise.race([reg.update(), wait(3000)]).catch(() => {});
+        newVersion = Boolean(reg.installing || reg.waiting);
+      }
+    } catch { /* η επόμενη αυτόματη ενημέρωση θα τα φέρει */ }
+    if (newVersion) {
+      await Promise.race([new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })), wait(5000)]);
+      document.body.classList.add("ptr-fade");
+      await wait(200);
+      location.reload();
+      return;
+    }
+    await wait(Math.max(0, 600 - (Date.now() - started)));
+    if (sheetEl.hidden && !isTyping()) render();
+    busy = false;
+    badge.classList.remove("spin");
+    reset();
   });
   document.addEventListener("touchcancel", () => { if (tracking) reset(); });
 })();

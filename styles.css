@@ -707,7 +707,8 @@ body.readonly [data-action="cat-remove"], body.readonly [data-action="logo-reset
 body.readonly #profile-form, body.readonly #cat-form, body.readonly .file-btn { display: none !important; }
 .badges { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .new-tag { font-size: 11px; }
-html, body { overscroll-behavior-y: contain; }
+html, body { overscroll-behavior-y: none; }
+body.ptr-fade #view { opacity: 0.4; transition: opacity .2s ease; }
 .ptr { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; z-index: 60; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line-strong); color: var(--muted); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); opacity: 0; transform: translate(-50%, -56px); pointer-events: none; }
 .ptr .ico { width: 20px; height: 20px; }
 .ptr.ready, .ptr.spin { color: var(--accent); border-color: var(--accent); }
