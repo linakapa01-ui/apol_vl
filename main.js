@@ -470,7 +470,11 @@ document.body.addEventListener("input", (event) => {
     return;
   }
   if (el.form && el.form.id === "appt-form" && ["time", "duration"].includes(el.name)) refreshAgenda();
-  if (el.id === "map-address") scheduleMapAddress();
+  if (el.id === "map-address") {
+    const lat = document.getElementById("map-lat");
+    if (lat) lat.dataset.auto = "1";
+    scheduleMapAddress();
+  }
   if (el.id === "maps-url") refreshMapFromLink();
 });
 
@@ -688,15 +692,20 @@ document.body.addEventListener("submit", (event) => {
       if (input) input.focus();
       return;
     }
+    if (form.elements.address) {
+      const nextAddress = String(form.elements.address.value || "").trim();
+      if (nextAddress) person.address = nextAddress;
+    }
+    delete data.address;
     const parsed = parseMapsUrl(data.mapsUrl);
     if (parsed && parsed.lat) {
       person.lat = parsed.lat;
       person.lng = parsed.lng;
       person.mapsUrl = data.mapsUrl;
-    }
-    if (!(parsed && parsed.lat) && !person.lat && data.lat && data.lng) {
+    } else if (data.lat && data.lng) {
       person.lat = data.lat;
       person.lng = data.lng;
+      if (form.elements.address) person.mapsUrl = "";
     }
     if (has(data.mapsUrl) && !(parsed && parsed.lat)) {
       mapStatusError(parsed, "Αυτός ο σύνδεσμος δεν έχει ακριβές σημείο. Διόρθωσέ τον ή άδειασε το πεδίο.");

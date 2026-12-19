@@ -734,3 +734,23 @@ body.ptr-fade #view { opacity: 0.4; transition: opacity .2s ease; }
 .count-input { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); background: #fff; color: #111; text-align: center; font-weight: 800; font-size: 15px; padding: 0; }
 .count-input::placeholder { color: #9aa39a; font-weight: 600; }
 .count-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: #fff; color: #111; font-size: 11px; font-weight: 800; line-height: 1; }
+.eye-btn { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--muted); display: grid; place-items: center; cursor: pointer; z-index: 1; }
+.eye-btn .ico { width: 18px; height: 18px; }
+.card { position: relative; }
+.card .time { padding-right: 40px; }
+.week-row { position: relative; padding-right: 46px; }
+.week-row .eye-btn { top: 50%; transform: translateY(-50%); }
+.sheet-card.appt-view .sheet-top { display: none; }
+.appt-view-bar { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; gap: 8px; margin: 0 0 12px; }
+.appt-view-bar h2 { margin: 0; padding: 0; text-align: center; font-size: 18px; }
+.appt-view-bar .icon-btn { width: 42px; height: 42px; }
+.appt-view-name { margin: 0; font-size: 26px; line-height: 1.15; }
+.appt-view-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 8px; }
+.appt-view-acts .ghost { justify-content: center; min-height: 48px; }
+.appt-view-kvs { margin-top: 8px; gap: 0; }
+.appt-view-kvs .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; }
+.appt-view-kvs .kv dt { flex: none; }
+.appt-view-kvs .kv dd { text-align: right; }
+.pay-ok { color: var(--c-green); font-weight: 800; }
+.appt-view-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.appt-view-foot .solid, .appt-view-foot .ghost { justify-content: center; min-height: 48px; }

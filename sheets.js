@@ -72,17 +72,32 @@ function apptSheet(id) {
       </dl>` : "";
   const postponedRows = appt.status === "postponed"
     ? `<h3 class="sub-head">Αναβολή</h3><dl class="kvs">${kv("Νέα ημερομηνία", appt.postponedTo ? esc(longDate(appt.postponedTo)) : "")}${kv("Λόγος", has(appt.postponeReason) ? esc(appt.postponeReason) : "")}</dl>` : "";
-  openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(longDate(appt.date))} · ${esc(appt.time)}</p></div>${statusTag(appt)}</div>
+  const sms = person.phone ? smsHref([person.phone], "") : "";
+  const payText = appt.status === "done" ? (appt.payMethod ? `Πληρώθηκε · ${PAY_METHODS[appt.payMethod]}` : "Ολοκληρώθηκε")
+    : appt.status === "pending" ? "Αναμένεται"
+    : "Δεν έχει γίνει ακόμα";
+  openSheet(`<div class="appt-view-bar">
+      <button class="icon-btn" type="button" data-action="close" aria-label="Πίσω">${icon("chevL")}</button>
+      <h2>Ραντεβού</h2>
+      <button class="icon-btn" type="button" data-action="edit-appt" data-id="${esc(appt.id)}" aria-label="Διόρθωση">${icon("edit")}</button>
+    </div>
+    <h3 class="appt-view-name">${esc(person.name)}</h3>
+    <p class="sub">${esc(longDate(appt.date))} · ${esc(appt.time)}${appt.duration ? ` · ${esc(appt.duration)}` : ""}</p>
+    <div class="appt-view-acts">
+      ${call ? `<a class="ghost" href="${esc(call)}">${icon("phone")}Κλήση</a>` : ""}
+      ${sms ? `<a class="ghost" href="${esc(sms)}">${icon("msg")}SMS</a>` : ""}
+    </div>
     ${flagsHTML(person, manholes, manholeCountOf(person, appt), floorCountOf(person, appt))}
-    <dl class="kvs">
+    <dl class="kvs appt-view-kvs">
       ${kv("Υπηρεσία", has(appt.service) ? esc(appt.service) : "")}
+      ${kv("Κατάσταση", statusTag(appt))}
+      ${kv("Τιμή", `<b>${esc(euro(money))}</b>`)}
+      ${kv("Πληρωμή", `<span class="${appt.status === "done" ? "pay-ok" : ""}">${esc(payText)}</span>`)}
+      ${kv("Διεύθυνση", person.address ? `<a href="${esc(mapsLink(placeTarget(appt, person)))}" target="_blank" rel="noopener noreferrer">${esc(person.address)}</a>` : "")}
       ${kv("Περιοχή", has(areaOf(person.address)) ? esc(areaOf(person.address)) : "")}
-      ${kv("Διεύθυνση", `<a href="${esc(mapsLink(placeTarget(appt, person)))}" target="_blank" rel="noopener noreferrer">${esc(person.address)}</a>`)}
       ${kv("Όροφος", has(appt.floor) ? esc(appt.floor) : "")}
       ${kv("Χρέωση ανά όροφο", fp ? `<b>${esc(fp)}</b>` : "")}
       ${kv("Πλήθος διαμερισμάτων", has(person.apartments) ? esc(person.apartments) : "")}
-      ${kv("Εκτιμώμενος χρόνος", has(appt.duration) ? esc(appt.duration) : "")}
-      ${kv("Κόστος επίσκεψης", has(appt.cost || person.cost) ? esc(appt.cost || person.cost) : "")}
       ${kv("Τηλέφωνο", call ? `<a href="${esc(call)}">${esc(person.phone)}</a>` : "")}
       ${kv("Τηλέφωνο 2", call2 ? `<a href="${esc(call2)}">${esc(person.phone2)}</a>` : "")}
       ${kv("Τελευταία φορά", person.lastDate ? esc(longDate(person.lastDate)) : "")}
@@ -90,23 +105,25 @@ function apptSheet(id) {
       ${kv("Σημειώσεις", has(appt.notes || person.notes) ? esc(appt.notes || person.notes) : "")}
       ${moves.length ? kv("Μεταφορές", moves.map((item) => `Από ${esc(longDate(item.from))} στις ${esc(longDate(item.to))}`).join("<br>")) : ""}
     </dl>
-    ${lat ? `<iframe class="map-frame" title="Google Maps" src="${esc(embedSrc(lat, lng))}"></iframe>` : `<p class="note">Η τοποθεσία είναι προσεγγιστική, από τη διεύθυνση. Διόρθωσέ την από τον πελάτη.</p>`}
+    ${lat ? `<iframe class="map-frame" title="Google Maps" src="${esc(embedSrc(lat, lng))}"></iframe>` : `<p class="note">Η τοποθεσία είναι προσεγγιστική. Πάτα το μολύβι για να βάλεις την ακριβή διεύθυνση.</p>`}
     ${payRows}${cancelRows}${postponedRows}
     ${active ? `<form class="form move-form" id="move-form" data-id="${esc(appt.id)}">
       <label>Αλλαγή ημερομηνίας ${dayHint(appt.date)}<input type="date" name="date" value="${esc(appt.date)}" min="${esc(todayISO())}" required></label>
       <button class="ghost" type="submit">Μεταφορά σε αυτή την ημέρα</button>
     </form>` : ""}
+    ${active ? `<div class="appt-view-foot">
+      <button class="solid${key === "due" ? " glow" : ""}" type="button" data-action="outcome" data-id="${esc(appt.id)}">${icon("check")}${key === "due" ? "Πώς πήγε;" : "Ολοκλήρωση"}</button>
+      <button class="ghost danger" type="button" data-action="outcome-no" data-id="${esc(appt.id)}">${icon("x")}Ακύρωση</button>
+    </div>` : ""}
     <div class="actions">
-      ${active ? `<button class="solid${key === "due" ? " glow" : ""}" type="button" data-action="outcome" data-id="${esc(appt.id)}">${icon("check")}${key === "due" ? "Πώς πήγε;" : "Ολοκλήρωση"}</button>` : ""}
       ${appt.status === "pending" ? `<button class="solid orange" type="button" data-action="outcome" data-id="${esc(appt.id)}">${icon("cash")}Πληρώθηκε</button>` : ""}
-      ${call ? `<a class="ghost" href="${esc(call)}">${icon("phone")}Κλήση</a>` : ""}
       <a class="ghost" href="${esc(mapsLink(placeTarget(appt, person)))}" target="_blank" rel="noopener noreferrer">${icon("pin")}${lat ? "Πλοήγηση" : "Χάρτης"}</a>
       ${active ? `<button class="ghost" type="button" data-action="phone-remind" data-id="${esc(appt.id)}">${icon("calplus")}Στο ημερολόγιο</button>` : ""}
-      <button class="ghost" type="button" data-action="edit-appt" data-id="${esc(appt.id)}">Διόρθωση</button>
+      <button class="ghost" type="button" data-action="edit-appt" data-id="${esc(appt.id)}">${icon("edit")}Διόρθωση</button>
       <button class="ghost" type="button" data-action="repeat-appt" data-id="${esc(appt.id)}">${icon("repeat")}Νέο ραντεβού σαν αυτό</button>
       ${active ? "" : `<button class="text-btn" type="button" data-action="restore-appt" data-id="${esc(appt.id)}">Επαναφορά στο πρόγραμμα</button>`}
       <button class="text-btn danger" type="button" data-action="delete-appt" data-id="${esc(appt.id)}">Διαγραφή</button>
-    </div>`);
+    </div>`, "appt-view");
 }
 
 function outcomeSheet(id, mode) {
@@ -308,15 +325,18 @@ function customerForm(person, opts = {}) {
   if (!c.lat && c.address) autoLocateSoon();
 }
 
-function apptLocation(person) {
+function apptLocation(person, appt) {
   if (!person) return `<div id="appt-loc"></div>`;
-  if (person.lat && person.lng) {
-    return `<div class="map-pick" id="appt-loc">
-      <p class="map-status ok">Θα μπει στο ακριβές σημείο του πελάτη στο Google Maps.</p>
-      <iframe class="map-frame" title="Google Maps" src="${esc(embedSrc(person.lat, person.lng))}"></iframe>
-    </div>`;
-  }
-  return `<div class="map-pick" id="appt-loc">${locationFields(person)}</div>`;
+  const record = {
+    address: person.address,
+    lat: (appt && appt.lat) || person.lat,
+    lng: (appt && appt.lng) || person.lng,
+    mapsUrl: person.mapsUrl
+  };
+  return `<div id="appt-loc">
+    <label class="bare"><span class="sr">Διεύθυνση</span><input name="address" id="map-address" aria-label="Διεύθυνση" value="${esc(person.address || "")}" placeholder="Ακριβής διεύθυνση"></label>
+    ${locationFields(record)}
+  </div>`;
 }
 function customerOptionsHTML(q, selectedId) {
   const matches = state.customers.filter((c) => matchesText(`${c.name} ${c.address} ${c.phone} ${c.phone2 || ""}`, q));
@@ -388,7 +408,7 @@ function apptForm(appt, opts = {}) {
   const flags = person ? flagsOf(person) : {};
   if (has(a.manholes)) flags.manholes = a.manholes === "Ναι";
   const services = [...new Set([...categories(), a.service].filter(Boolean))];
-  const extraOpen = Boolean(appt && (a.floor || a.floorPrice || a.notes || a.repeat));
+  const extraOpen = Boolean(appt);
   openSheet(`<h2>${appt ? "Διόρθωση ραντεβού" : "Νέο ραντεβού"}</h2>
     ${opts.banner ? `<p class="banner">${icon("repeat")}${esc(opts.banner)}</p>` : ""}
     <form class="form appt-form" id="appt-form" data-id="${esc(appt ? appt.id : "")}" data-from="${esc(opts.fromId || "")}">
@@ -405,7 +425,7 @@ function apptForm(appt, opts = {}) {
       <button class="more-toggle" type="button" data-action="toggle-more" data-box="appt-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
       <div id="appt-extra"${extraOpen ? "" : " hidden"}>
         ${featureChecks(flags, manholeCountOf(person, a), floorCountOf(person, a))}
-        ${apptLocation(person)}
+        ${apptLocation(person, appt)}
         <div class="appt-grid">
           <label class="bare"><span class="sr">Όροφος</span><input name="floor" aria-label="Όροφος" value="${esc(a.floor || "")}" placeholder="Όροφος"></label>
           <label class="bare"><span class="sr">Χρέωση ανά όροφο</span><input name="floorPrice" aria-label="Χρέωση ανά όροφο" inputmode="decimal" value="${esc(a.floorPrice ?? (person && person.floorPrice) ?? "")}" placeholder="€ ανά όροφο"></label>

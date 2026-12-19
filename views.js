@@ -140,6 +140,7 @@ function cardHTML(appt, opts = {}) {
   ].join("");
   const due = key === "due";
   return `<article class="card st-${due ? "blue" : STATUS[key].tone}${key === "done" ? " is-done" : ""}">
+    <button class="eye-btn" type="button" data-action="appt" data-id="${esc(appt.id)}" aria-label="Προβολή ραντεβού">${icon("eye")}</button>
     <div class="card-body" data-action="appt" data-id="${esc(appt.id)}">
       <div class="time"><span class="time-label">${icon("clock")}${esc(appt.time)}${opts.date ? ` · ${esc(shortDate(appt.date))}` : ""}</span>${due ? "" : statusTag(appt)}</div>
       <h3>${esc(person.name)}</h3>
@@ -331,6 +332,7 @@ function weekRow(appt) {
       <div class="chips">${fp ? `<span class="chip money">${esc(fp)} ανά όροφο</span>` : ""}${flagsHTML(person, manholes, holeCount, floorCount)}</div>
     </div>
     <div class="week-side">${money ? `<b>${esc(euro(money))}</b>` : ""}${statusTag(appt)}</div>
+    <button class="eye-btn" type="button" data-action="appt" data-id="${esc(appt.id)}" aria-label="Προβολή ραντεβού">${icon("eye")}</button>
   </div>`;
 }
 
