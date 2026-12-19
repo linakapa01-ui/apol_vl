@@ -64,6 +64,7 @@ Deno.serve(async (req) => {
   });
 
   const { data: subs } = await supabase.from("app_push_subs").select("endpoint, sub");
+  if (!subs || !subs.length) return Response.json({ due: due.length, sent: 0 });
   let sent = 0;
 
   for (const appt of due) {
