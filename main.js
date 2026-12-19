@@ -291,7 +291,7 @@ document.body.addEventListener("change", (event) => {
     return;
   }
   if (el.form && el.form.id === "appt-form" && ["date", "time", "duration"].includes(el.name)) refreshAgenda();
-  if (el.type === "checkbox" && (el.name === "feat_manholes" || el.name === "manholes")) syncManholeInput(el.form);
+  if (el.type === "checkbox" && (el.name === "feat_manholes" || el.name === "manholes" || el.name === "feat_building")) syncManholeInput(el.form);
   if (el.type === "date" && el.name === "date") {
     const hint = el.closest("label") && el.closest("label").querySelector(".day-hint");
     if (hint) hint.textContent = dayName(el.value);
@@ -632,6 +632,12 @@ document.body.addEventListener("submit", (event) => {
     } else {
       delete data.manholeCount;
     }
+    if (form.elements.floorCount) {
+      const n = parseInt(data.floorCount, 10);
+      data.floorCount = data.isBuilding && n > 0 ? String(n) : "";
+    } else {
+      delete data.floorCount;
+    }
     data.categories = [...form.querySelectorAll('input[name="categories"]:checked')].map((el) => el.value);
     data.scope = data.isBuilding ? "Ολόκληρη πολυκατοικία" : data.hasApts ? "Μεμονωμένα διαμερίσματα" : "";
     ["phone", "phone2", "address", "apartments", "floorPrice", "cost", "lastDate", "pest", "notes", "mapsUrl", "lat", "lng"].forEach((key) => {
@@ -719,6 +725,13 @@ document.body.addEventListener("submit", (event) => {
       if (data.manholeCount) person.manholeCount = data.manholeCount;
     } else {
       delete data.manholeCount;
+    }
+    if (form.elements.floorCount) {
+      const n = parseInt(form.elements.floorCount.value, 10);
+      data.floorCount = person.isBuilding && n > 0 ? String(n) : "";
+      if (data.floorCount) person.floorCount = data.floorCount;
+    } else {
+      delete data.floorCount;
     }
     Object.keys(data).forEach((key) => { if (key.startsWith("feat_")) delete data[key]; });
     data.repeat = data.repeat || "";

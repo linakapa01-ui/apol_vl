@@ -87,15 +87,21 @@ function manholeCountOf(person, appt) {
   if (appt && has(appt.manholeCount)) return String(appt.manholeCount);
   return person && has(person.manholeCount) ? String(person.manholeCount) : "";
 }
-function flagsHTML(person, manholesOverride, count) {
+function floorCountOf(person, appt) {
+  if (appt && has(appt.floorCount)) return String(appt.floorCount);
+  return person && has(person.floorCount) ? String(person.floorCount) : "";
+}
+function flagsHTML(person, manholesOverride, count, floors) {
   const flags = flagsOf(person);
   if (manholesOverride !== undefined) flags.manholes = manholesOverride;
   const list = features();
   if (!list.length) return "";
   const number = count === undefined ? manholeCountOf(person) : String(count || "");
+  const floorNumber = floors === undefined ? floorCountOf(person) : String(floors || "");
   return `<div class="flags">${list.map((f) => {
     const on = Boolean(flags[f.id]);
-    const badge = f.id === "manholes" && on && number ? `<b class="count-dot">${esc(number)}</b>` : "";
+    const badgeValue = f.id === "manholes" ? number : f.id === "building" ? floorNumber : "";
+    const badge = on && badgeValue ? `<b class="count-dot">${esc(badgeValue)}</b>` : "";
     return `<span class="flag${on ? " on" : ""}">${on ? icon("check") : featureIcon(f.icon)}${esc(f.label)}${badge}</span>`;
   }).join("")}</div>`;
 }

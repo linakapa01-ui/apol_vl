@@ -321,13 +321,14 @@ function weekRow(appt) {
   const fp = floorPriceText(appt, person);
   const manholes = has(appt.manholes) ? appt.manholes === "Ναι" : flagsOf(person).manholes;
   const holeCount = manholeCountOf(person, appt);
+  const floorCount = floorCountOf(person, appt);
   const money = amountOf(appt);
   return `<div class="week-row st-${STATUS[statusKey(appt)].tone}${statusKey(appt) === "done" ? " is-done" : ""}" data-action="appt" data-id="${esc(appt.id)}">
     <div class="week-time">${esc(appt.time)}</div>
     <div class="week-main">
       <strong>${esc(person.name)}</strong>
       <span class="sub">${esc(areaOf(person.address) || person.address)}${appt.service ? ` · ${esc(appt.service)}` : ""}${has(appt.floor) ? ` · Όροφος ${esc(appt.floor)}` : ""}</span>
-      <div class="chips">${fp ? `<span class="chip money">${esc(fp)} ανά όροφο</span>` : ""}${flagsHTML(person, manholes, holeCount)}</div>
+      <div class="chips">${fp ? `<span class="chip money">${esc(fp)} ανά όροφο</span>` : ""}${flagsHTML(person, manholes, holeCount, floorCount)}</div>
     </div>
     <div class="week-side">${money ? `<b>${esc(euro(money))}</b>` : ""}${statusTag(appt)}</div>
   </div>`;

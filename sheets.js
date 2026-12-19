@@ -4,21 +4,28 @@ function field(label, name, value, extra = "") {
 function checkField(name, label, checked, iconName) {
   return `<label class="check"><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}><span class="box">${icon("check")}</span><span class="check-text">${featureIcon(iconName)}${label}</span></label>`;
 }
-function manholeCountInput(count, on) {
-  return `<input class="count-input" name="manholeCount" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" aria-label="Πλήθος φρεατίων" value="${esc(count || "")}"${on ? "" : " hidden"}>`;
+function countInput(name, label, count, on) {
+  return `<input class="count-input" name="${name}" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" aria-label="${label}" value="${esc(count || "")}"${on ? "" : " hidden"}>`;
 }
-function featureChecks(flags, count) {
+function featureChecks(flags, count, floors) {
   const list = features();
   if (!list.length) return "";
-  return `<div class="check-group">${list.map((f) => (f.id === "manholes"
-    ? `<div class="check-row">${checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon)}${manholeCountInput(count, flags[f.id])}</div>`
+  const extra = {
+    manholes: countInput("manholeCount", "Πλήθος φρεατίων", count, flags.manholes),
+    building: countInput("floorCount", "Πλήθος ορόφων", floors, flags.building)
+  };
+  return `<div class="check-group">${list.map((f) => (extra[f.id]
+    ? `<div class="check-row">${checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon)}${extra[f.id]}</div>`
     : checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon))).join("")}</div>`;
 }
+function syncCountInput(form, inputName, boxName) {
+  const input = form && form.elements[inputName];
+  const box = form && form.elements[boxName];
+  if (input) input.hidden = !(box && box.checked);
+}
 function syncManholeInput(form) {
-  const input = form && form.elements.manholeCount;
-  if (!input) return;
-  const box = form.elements.feat_manholes || form.elements.manholes;
-  input.hidden = !(box && box.checked);
+  syncCountInput(form, "manholeCount", form && form.elements.feat_manholes ? "feat_manholes" : "manholes");
+  syncCountInput(form, "floorCount", "feat_building");
 }
 function featureForm(id) {
   const f = id ? feature(id) : null;
@@ -66,7 +73,7 @@ function apptSheet(id) {
   const postponedRows = appt.status === "postponed"
     ? `<h3 class="sub-head">Αναβολή</h3><dl class="kvs">${kv("Νέα ημερομηνία", appt.postponedTo ? esc(longDate(appt.postponedTo)) : "")}${kv("Λόγος", has(appt.postponeReason) ? esc(appt.postponeReason) : "")}</dl>` : "";
   openSheet(`<div class="sheet-head"><div><h2>${esc(person.name)}</h2><p class="sub">${esc(longDate(appt.date))} · ${esc(appt.time)}</p></div>${statusTag(appt)}</div>
-    ${flagsHTML(person, manholes, manholeCountOf(person, appt))}
+    ${flagsHTML(person, manholes, manholeCountOf(person, appt), floorCountOf(person, appt))}
     <dl class="kvs">
       ${kv("Υπηρεσία", has(appt.service) ? esc(appt.service) : "")}
       ${kv("Περιοχή", has(areaOf(person.address)) ? esc(areaOf(person.address)) : "")}
@@ -250,7 +257,7 @@ function quickCustomerForm(prefill) {
           ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" placeholder="Αν το έχεις"')}
           ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
         </div>
-        ${featureChecks({}, "")}
+        ${featureChecks({}, "", "")}
         <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(c.categories || [])}</div>
         <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
       </div>
@@ -275,7 +282,7 @@ function customerForm(person, opts = {}) {
       </div>
       <label>Διεύθυνση<input name="address" id="map-address" value="${esc(c.address || "")}"${must}></label>
       ${locationFields(c)}
-      ${featureChecks(flags, c.manholeCount)}
+      ${featureChecks(flags, c.manholeCount, c.floorCount)}
       <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(customerCategories(c))}</div>
       <div class="appt-grid">
         ${field("Τηλέφωνο", "phone", c.phone, `inputmode="tel"${must}`)}
@@ -397,7 +404,7 @@ function apptForm(appt, opts = {}) {
       </div>
       <button class="more-toggle" type="button" data-action="toggle-more" data-box="appt-extra" aria-expanded="${extraOpen ? "true" : "false"}">${extraOpen ? "Λιγότερα" : "Περισσότερα"}</button>
       <div id="appt-extra"${extraOpen ? "" : " hidden"}>
-        ${featureChecks(flags, manholeCountOf(person, a))}
+        ${featureChecks(flags, manholeCountOf(person, a), floorCountOf(person, a))}
         ${apptLocation(person)}
         <div class="appt-grid">
           <label class="bare"><span class="sr">Όροφος</span><input name="floor" aria-label="Όροφος" value="${esc(a.floor || "")}" placeholder="Όροφος"></label>
@@ -478,6 +485,7 @@ function applyCustomerDefaults(person) {
     if (box) box.checked = Boolean(flags[f.id]);
   });
   if (form.elements.manholeCount && !form.elements.manholeCount.value && has(person.manholeCount)) form.elements.manholeCount.value = person.manholeCount;
+  if (form.elements.floorCount && !form.elements.floorCount.value && has(person.floorCount)) form.elements.floorCount.value = person.floorCount;
   syncManholeInput(form);
 }
 
