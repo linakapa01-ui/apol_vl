@@ -2,7 +2,27 @@ function field(label, name, value, extra = "") {
   return `<label>${label}<input name="${name}" value="${esc(value || "")}" ${extra}></label>`;
 }
 function checkField(name, label, checked, iconName) {
-  return `<label class="check"><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}><span class="box">${icon("check")}</span><span class="check-text">${iconName ? icon(iconName) : ""}${label}</span></label>`;
+  return `<label class="check"><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}><span class="box">${icon("check")}</span><span class="check-text">${featureIcon(iconName)}${label}</span></label>`;
+}
+function featureChecks(flags) {
+  const list = features();
+  if (!list.length) return "";
+  return `<div class="check-group">${list.map((f) => checkField(`feat_${f.id}`, esc(f.label), flags[f.id], f.icon)).join("")}</div>`;
+}
+function featureForm(id) {
+  const f = id ? feature(id) : null;
+  const current = f ? f.icon : "";
+  openSheet(`<h2>${f ? "Διόρθωση επιλογής" : "Νέα επιλογή πελάτη"}</h2>
+    <form class="form" id="feature-form" data-id="${esc(f ? f.id : "")}">
+      <label>Όνομα<input name="label" value="${esc(f ? f.label : "")}" maxlength="40" required placeholder="π.χ. Έχει κήπο"></label>
+      <div class="field-block"><span class="field-label">Εικονίδιο (αν θέλεις)</span>
+        <div class="icon-pick">
+          <label><input type="radio" name="icon" value=""${current ? "" : " checked"}><span class="none">Χωρίς</span></label>
+          ${FEATURE_ICONS.map((name) => `<label><input type="radio" name="icon" value="${name}"${current === name ? " checked" : ""}><span>${icon(name)}</span></label>`).join("")}
+        </div>
+      </div>
+      <button class="solid big" type="submit">Αποθήκευση</button>
+    </form>`);
 }
 
 function apptSheet(id) {
@@ -219,11 +239,7 @@ function quickCustomerForm(prefill) {
           ${field("Τηλέφωνο", "phone", c.phone, 'inputmode="tel" placeholder="Αν το έχεις"')}
           ${field("Τηλέφωνο 2", "phone2", c.phone2, 'inputmode="tel"')}
         </div>
-        <div class="check-group">
-          ${checkField("isBuilding", "Πολυκατοικία", false, "building")}
-          ${checkField("hasApts", "Έχει διαμερίσματα", false, "door")}
-          ${checkField("manholes", "Ανοίγει φρεάτια", false, "manhole")}
-        </div>
+        ${featureChecks({})}
         <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(c.categories || [])}</div>
         <label>Σημειώσεις τεχνικού<textarea name="notes">${esc(c.notes || "")}</textarea></label>
       </div>
@@ -248,11 +264,7 @@ function customerForm(person, opts = {}) {
       </div>
       <label>Διεύθυνση<input name="address" id="map-address" value="${esc(c.address || "")}"${must}></label>
       ${locationFields(c)}
-      <div class="check-group">
-        ${checkField("isBuilding", "Πολυκατοικία", flags.building, "building")}
-        ${checkField("hasApts", "Έχει διαμερίσματα", flags.apartments, "door")}
-        ${checkField("manholes", "Ανοίγει φρεάτια", flags.manholes, "manhole")}
-      </div>
+      ${featureChecks(flags)}
       <div class="field-block"><span class="field-label">Κατηγορίες εργασίας</span>${categoryChoices(customerCategories(c))}</div>
       <div class="appt-grid">
         ${field("Τηλέφωνο", "phone", c.phone, `inputmode="tel"${must}`)}
@@ -379,7 +391,7 @@ function apptForm(appt, opts = {}) {
           <label class="bare"><span class="sr">Χρέωση ανά όροφο</span><input name="floorPrice" aria-label="Χρέωση ανά όροφο" inputmode="decimal" value="${esc(a.floorPrice ?? (person && person.floorPrice) ?? "")}" placeholder="€ ανά όροφο"></label>
         </div>
         <label class="bare"><span class="sr">Επανάληψη</span><select name="repeat" aria-label="Επανάληψη">${REPEATS.map(([v, l]) => `<option value="${v}"${a.repeat === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-        ${checkField("manholes", "Φρεάτια", manholes)}
+        ${feature("manholes") ? checkField("manholes", esc(feature("manholes").label), manholes, feature("manholes").icon) : ""}
         <label class="bare"><span class="sr">Σημειώσεις</span><textarea name="notes" aria-label="Σημειώσεις" placeholder="Σημειώσεις" rows="2">${esc(a.notes || "")}</textarea></label>
       </div>
       <div class="appt-save">

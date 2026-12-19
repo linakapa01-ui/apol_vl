@@ -94,7 +94,7 @@ const WRITE_ACTIONS = new Set([
   "new-customer", "import-contacts", "imp-device", "imp-file", "imp-confirm", "edit-customer",
   "new-appt", "new-appt-day", "appt-for", "edit-appt", "repeat-appt", "restore-appt",
   "delete-appt", "delete-customer", "outcome", "outcome-no", "outcome-tab",
-  "add-customer-from-appt", "tpl-new", "tpl-edit", "tpl-delete", "ph-insert",
+  "add-customer-from-appt", "tpl-new", "tpl-edit", "tpl-delete", "ph-insert", "feat-add", "feat-edit", "feat-delete",
   "cat-remove", "logo-reset"
 ]);
 
@@ -191,6 +191,17 @@ document.body.addEventListener("click", (event) => {
       }
       break;
     case "enable-push": enablePush(); break;
+    case "feat-add": featureForm(); break;
+    case "feat-edit": featureForm(id); break;
+    case "feat-delete": {
+      const f = feature(id);
+      if (!f || !confirm(`Να διαγραφεί η επιλογή «${f.label}»;\nΘα σταματήσει να εμφανίζεται στους πελάτες.`)) break;
+      state.settings.features = features().filter((x) => x.id !== id);
+      save();
+      render();
+      toast("Η επιλογή διαγράφηκε.");
+      break;
+    }
     case "toggle-calendar":
       state.settings.calendarOnSave = state.settings.calendarOnSave === false;
       save();
@@ -559,6 +570,23 @@ document.body.addEventListener("submit", (event) => {
     return;
   }
 
+  if (form.id === "feature-form") {
+    const label = String(form.elements.label.value || "").trim().slice(0, 40);
+    if (!label) { toast("Γράψε ένα όνομα."); return; }
+    const chosen = form.querySelector('input[name="icon"]:checked');
+    const iconName = chosen && FEATURE_ICONS.includes(chosen.value) ? chosen.value : "";
+    const list = features().map((f) => ({ ...f }));
+    const current = list.find((f) => f.id === form.dataset.id);
+    if (current) Object.assign(current, { label, icon: iconName });
+    else list.push({ id: uid("f"), label, icon: iconName });
+    state.settings.features = list;
+    save();
+    closeSheet();
+    render();
+    toast(current ? "Η επιλογή άλλαξε." : "Η επιλογή προστέθηκε.");
+    return;
+  }
+
   if (form.id === "customer-form") {
     const data = formData(form);
     const named = customerNames(form);
@@ -586,9 +614,17 @@ document.body.addEventListener("submit", (event) => {
       data.lng = "";
       data.mapsUrl = "";
     }
-    data.isBuilding = Boolean(form.elements.isBuilding && form.elements.isBuilding.checked);
-    data.hasApts = Boolean(form.elements.hasApts && form.elements.hasApts.checked);
-    data.manholes = Boolean(form.elements.manholes && form.elements.manholes.checked);
+    const feats = { ...((existing && existing.features) || {}) };
+    features().forEach((f) => {
+      const box = form.elements[`feat_${f.id}`];
+      feats[f.id] = Boolean(box && box.checked);
+    });
+    Object.keys(data).forEach((key) => { if (key.startsWith("feat_")) delete data[key]; });
+    data.features = feats;
+    const before = existing ? flagsOf(existing) : {};
+    data.isBuilding = "building" in feats ? feats.building : Boolean(before.building);
+    data.hasApts = "apartments" in feats ? feats.apartments : Boolean(before.apartments);
+    data.manholes = "manholes" in feats ? feats.manholes : Boolean(before.manholes);
     data.categories = [...form.querySelectorAll('input[name="categories"]:checked')].map((el) => el.value);
     data.scope = data.isBuilding ? "Ολόκληρη πολυκατοικία" : data.hasApts ? "Μεμονωμένα διαμερίσματα" : "";
     ["phone", "phone2", "address", "apartments", "floorPrice", "cost", "lastDate", "pest", "notes", "mapsUrl", "lat", "lng"].forEach((key) => {
@@ -658,7 +694,7 @@ document.body.addEventListener("submit", (event) => {
       data.lng = person.lng;
     }
     delete data.mapsUrl;
-    data.manholes = form.elements.manholes.checked ? "Ναι" : "";
+    if (form.elements.manholes) data.manholes = form.elements.manholes.checked ? "Ναι" : "";
     data.repeat = data.repeat || "";
     if (!data.cost) data.cost = person.cost || "";
     const existing = apptById(form.dataset.id);

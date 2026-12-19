@@ -57,19 +57,37 @@ function floorPriceText(appt, person) {
   return /[€a-zα-ω]/i.test(value) ? value : `${value}€`;
 }
 
+const DEFAULT_FEATURES = [
+  { id: "building", label: "Πολυκατοικία", icon: "building" },
+  { id: "apartments", label: "Διαμερίσματα", icon: "door" },
+  { id: "manholes", label: "Φρεάτια", icon: "manhole" }
+];
+const FEATURE_ICONS = ["building", "door", "manhole", "home", "store", "garage", "stairs", "roof", "tree", "leaf", "drop", "paw", "bug", "car", "key", "warn"];
+// Τα κουτάκια του πελάτη (Πολυκατοικία, Φρεάτια κ.λπ.). Τα ορίζει ο χρήστης στις Ρυθμίσεις.
+function features() {
+  const list = state.settings && state.settings.features;
+  return Array.isArray(list) ? list : DEFAULT_FEATURES;
+}
+function feature(id) { return features().find((f) => f.id === id) || null; }
 function flagsOf(person) {
   const scope = String(person.scope || "");
-  return {
-    building: person.isBuilding ?? /πολυκατοικ/i.test(scope),
-    apartments: person.hasApts ?? (/διαμερ/i.test(scope) || has(person.apartments)),
-    manholes: Boolean(person.manholes)
+  const saved = person.features || {};
+  const pick = (id, legacy) => (id in saved ? Boolean(saved[id]) : Boolean(legacy));
+  const out = {
+    building: pick("building", person.isBuilding ?? /πολυκατοικ/i.test(scope)),
+    apartments: pick("apartments", person.hasApts ?? (/διαμερ/i.test(scope) || has(person.apartments))),
+    manholes: pick("manholes", person.manholes)
   };
+  features().forEach((f) => { if (!(f.id in out)) out[f.id] = Boolean(saved[f.id]); });
+  return out;
 }
+function featureIcon(name) { return name && ICONS[name] ? icon(name) : ""; }
 function flagsHTML(person, manholesOverride) {
   const flags = flagsOf(person);
   if (manholesOverride !== undefined) flags.manholes = manholesOverride;
-  const item = (on, label, name) => `<span class="flag${on ? " on" : ""}">${icon(on ? "check" : name)}${label}</span>`;
-  return `<div class="flags">${item(flags.building, "Πολυκατοικία", "building")}${item(flags.apartments, "Διαμερίσματα", "door")}${item(flags.manholes, "Φρεάτια", "manhole")}</div>`;
+  const list = features();
+  if (!list.length) return "";
+  return `<div class="flags">${list.map((f) => `<span class="flag${flags[f.id] ? " on" : ""}">${flags[f.id] ? icon("check") : featureIcon(f.icon)}${esc(f.label)}</span>`).join("")}</div>`;
 }
 
 function customerCategories(person) {

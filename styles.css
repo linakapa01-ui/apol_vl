@@ -714,3 +714,18 @@ body.ptr-fade #view { opacity: 0.4; transition: opacity .2s ease; }
 .ptr.ready, .ptr.spin { color: var(--accent); border-color: var(--accent); }
 .ptr.spin .ptr-ico { display: grid; animation: ptr-spin .8s linear infinite; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
+.feat-list { display: grid; margin: 6px 0 4px; }
+.feat-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.feat-row:last-child { border-bottom: 0; }
+.feat-ico { display: grid; place-items: center; color: var(--accent); }
+.feat-ico .ico { width: 20px; height: 20px; }
+.feat-name { font-weight: 700; overflow-wrap: anywhere; }
+.act-btn.danger { color: var(--c-red); }
+.icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.icon-pick label { display: block; cursor: pointer; }
+.icon-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.icon-pick span { display: grid; place-items: center; height: 48px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--input); color: var(--muted); }
+.icon-pick span .ico { width: 22px; height: 22px; }
+.icon-pick .none { font-size: 11px; font-weight: 700; }
+.icon-pick input:checked + span { border-color: var(--accent); background: var(--chip); color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+.icon-pick input:focus-visible + span { outline: 2px solid var(--accent); }

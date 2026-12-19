@@ -525,6 +525,17 @@ function renderProfile() {
       <div class="chips cat-edit">${categories().map((c) => `<span class="chip">${esc(c)}${base.has(c) ? "" : `<button type="button" class="chip-x" data-action="cat-remove" data-v="${esc(c)}" aria-label="Διαγραφή ${esc(c)}">${icon("x")}</button>`}</span>`).join("")}</div>
       <form class="inline-form" id="cat-form"><input name="name" placeholder="Νέα κατηγορία, π.χ. Ψύλλοι" required maxlength="40"><button class="solid" type="submit">${icon("plus")}Προσθήκη</button></form>
     </article>
+    <article class="panel">
+      <strong>Επιλογές πελάτη</strong>
+      <p class="note">Τα κουτάκια που τσεκάρεις στον πελάτη, π.χ. Πολυκατοικία ή Φρεάτια.</p>
+      <div class="feat-list">${features().map((f) => `<div class="feat-row">
+        <span class="feat-ico">${featureIcon(f.icon)}</span>
+        <span class="feat-name">${esc(f.label)}</span>
+        <button class="act-btn" type="button" data-action="feat-edit" data-id="${esc(f.id)}" aria-label="Επεξεργασία ${esc(f.label)}">${icon("edit")}</button>
+        <button class="act-btn danger" type="button" data-action="feat-delete" data-id="${esc(f.id)}" aria-label="Διαγραφή ${esc(f.label)}">${icon("trash")}</button>
+      </div>`).join("") || '<p class="empty">Δεν υπάρχουν επιλογές.</p>'}</div>
+      <div class="actions"><button class="ghost" type="button" data-action="feat-add">${icon("plus")}Νέα επιλογή</button></div>
+    </article>
     ${syncPanel()}
     ${backupPanel()}
     <article class="panel">
