@@ -177,6 +177,12 @@ document.body.addEventListener("click", (event) => {
     case "read-all": state.notifications.forEach((n) => { n.read = true; }); persist(); notesSheet(); break;
     case "enable-push": enablePush(); break;
     case "restore-appt": restoreAppt(id); closeSheet(); render(); toast("Το ραντεβού επανήλθε στο πρόγραμμα."); break;
+    case "phone-remind": {
+      const appt = apptById(id);
+      const person = appt && customer(appt.customerId);
+      addPhoneReminder(appt, person);
+      break;
+    }
     case "delete-appt":
       if (confirm("Να διαγραφεί οριστικά αυτό το ραντεβού;")) {
         state.appointments = state.appointments.filter((a) => a.id !== id);
@@ -643,11 +649,13 @@ document.body.addEventListener("submit", (event) => {
       state.appointments.push({ id: uid("a"), status: "scheduled", log: [{ kind: "created", at: new Date().toISOString(), from: form.dataset.from || "" }], ...data });
     }
     save();
+    const savedAppt = existing || state.appointments[state.appointments.length - 1];
     afterSave(data.date);
     remindUpcoming();
     armReminderClock();
     toast(`Ραντεβού ${data.time} · ${person.name} · ${longDate(data.date)}`);
     pushNote("Ραντεβού", `${data.time} · ${person.name} · ${longDate(data.date)}`, true);
+    addPhoneReminder(savedAppt, person);
     return;
   }
 
@@ -666,6 +674,7 @@ document.body.addEventListener("submit", (event) => {
     save();
     afterSave(next);
     const person = customer(appt.customerId);
+    addPhoneReminder(appt, person);
     toast(`${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`);
     pushNote("Μεταφορά", `${person ? person.name : "Ραντεβού"} πήγε στις ${longDate(next)}.`, false);
     return;

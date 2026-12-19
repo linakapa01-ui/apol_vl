@@ -284,6 +284,64 @@ function remindUpcoming() {
   });
   armReminderClock();
 }
+function icsStamp(date) {
+  const z = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}${z(date.getMonth() + 1)}${z(date.getDate())}T${z(date.getHours())}${z(date.getMinutes())}00`;
+}
+function icsText(value) {
+  return String(value || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+function appointmentIcs(appt, person) {
+  const start = startsAt(appt);
+  const end = endsAt(appt);
+  const title = `${appt.time} · ${person && person.name ? person.name : "Ραντεβού"}`;
+  const place = person && person.address ? person.address : "";
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Nikos Vlachos//Appointments//EL",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${appt.id}@nikos-vlachos`,
+    `DTSTAMP:${icsStamp(new Date())}`,
+    `DTSTART:${icsStamp(start)}`,
+    `DTEND:${icsStamp(end)}`,
+    `SUMMARY:${icsText(title)}`,
+    place ? `LOCATION:${icsText(place)}` : "",
+    `DESCRIPTION:${icsText(`Ραντεβού ${appt.service || ""}`.trim())}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${icsText(`Σε μισή ώρα: ${title}`)}`,
+    "TRIGGER:-PT30M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].filter(Boolean);
+  return lines.join("\r\n");
+}
+async function addPhoneReminder(appt, person) {
+  if (!appt || !person || !isActive(appt)) return;
+  const ics = appointmentIcs(appt, person);
+  const file = new File([ics], "ypenthymisi.ics", { type: "text/calendar" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Υπενθύμιση ραντεβού" });
+      toast("Πρόσθεσέ το στο ημερολόγιο. Το κινητό θα σε ειδοποιήσει μισή ώρα πριν, ακόμα κι αν η εφαρμογή είναι κλειστή.");
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  link.download = "ypenthymisi.ics";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  toast("Άνοιξε το αρχείο και πρόσθεσέ το στο ημερολόγιο. Η ειδοποίηση θα έρθει μισή ώρα πριν.");
+}
 function armReminderClock() {
   clearTimeout(reminderTimer);
   if (typeof document !== "undefined" && document.body.classList.contains("locked")) return;
