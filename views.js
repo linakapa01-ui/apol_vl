@@ -454,10 +454,29 @@ function customerCard(c) {
     </div>
   </article>`;
 }
+const CUSTOMERS_PER_PAGE = 20;
+let custPage = 1;
+let custPageKey = "";
+function customerPager(page, pages) {
+  if (pages <= 1) return "";
+  return `<nav class="pager" aria-label="Σελίδες πελατών">
+    <button class="ghost small" type="button" data-action="cust-page" data-v="${page - 1}" ${page <= 1 ? "disabled" : ""} aria-label="Προηγούμενη σελίδα">‹ Προηγ.</button>
+    <span>Σελίδα <b>${page}</b> από ${pages}</span>
+    <button class="ghost small" type="button" data-action="cust-page" data-v="${page + 1}" ${page >= pages ? "disabled" : ""} aria-label="Επόμενη σελίδα">Επόμ. ›</button>
+  </nav>`;
+}
 function customerResults() {
   const list = filteredCustomers();
-  return `<p class="count">${list.length} ${list.length === 1 ? "πελάτης" : "πελάτες"}${list.length !== state.customers.length ? ` από ${state.customers.length}` : ""}</p>
-    <div class="stack">${list.map(customerCard).join("") || emptyBox("Δεν βρέθηκε πελάτης με αυτά τα φίλτρα.")}</div>`;
+  const key = `${query}|${custFilter.cat}|${custFilter.rating}`;
+  if (key !== custPageKey) { custPageKey = key; custPage = 1; }
+  const pages = Math.max(1, Math.ceil(list.length / CUSTOMERS_PER_PAGE));
+  custPage = Math.min(Math.max(1, custPage), pages);
+  const from = (custPage - 1) * CUSTOMERS_PER_PAGE;
+  const shown = list.slice(from, from + CUSTOMERS_PER_PAGE);
+  const range = pages > 1 ? ` · ${from + 1}–${from + shown.length}` : "";
+  return `<p class="count">${list.length} ${list.length === 1 ? "πελάτης" : "πελάτες"}${list.length !== state.customers.length ? ` από ${state.customers.length}` : ""}${range}</p>
+    <div class="stack">${shown.map(customerCard).join("") || emptyBox("Δεν βρέθηκε πελάτης με αυτά τα φίλτρα.")}</div>
+    ${customerPager(custPage, pages)}`;
 }
 function renderCustomers() {
   viewEl.innerHTML = `<div class="row"><h2 class="section-label">ΠΕΛΑΤΟΛΟΓΙΟ</h2><span class="row-actions"><button class="ghost small" type="button" data-action="import-contacts" title="Εισαγωγή επαφών" aria-label="Εισαγωγή επαφών">${icon("import")}</button><button class="solid small violet" type="button" data-action="new-customer">${icon("plus")}Νέος πελάτης</button></span></div>

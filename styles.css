@@ -716,3 +716,7 @@ body.readonly [data-action="delete-appt"], body.readonly [data-action="outcome"]
 body.readonly [data-action="tpl-new"], body.readonly [data-action="tpl-edit"], body.readonly [data-action="tpl-delete"],
 body.readonly [data-action="cat-remove"], body.readonly [data-action="logo-reset"],
 body.readonly #profile-form, body.readonly #cat-form, body.readonly .file-btn { display: none !important; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 4px; font-size: 13px; color: var(--muted); }
+.pager .ghost { min-height: 40px; padding: 0 14px; }
+.pager .ghost:disabled { opacity: 0.35; cursor: default; }
+.pager b { color: var(--text); }
